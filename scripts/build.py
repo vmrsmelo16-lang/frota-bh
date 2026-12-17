@@ -20,6 +20,7 @@ html = f'''<!DOCTYPE html>
 </head>
 <body>
 {src('body.html').replace('__ART__', art)}
+<script src="debug.js"></script>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
@@ -29,5 +30,6 @@ html = f'''<!DOCTYPE html>
 </html>'''
 open(os.path.join(R, 'site', 'index.html'), 'w', encoding='utf-8').write(html)
 open(os.path.join(R, 'site', 'app.js'), 'w', encoding='utf-8').write(src('app.js').replace('__ART__', art))
+open(os.path.join(R, 'site', 'debug.js'), 'w', encoding='utf-8').write(src('debug.js'))
 open(os.path.join(R, 'site', 'supa.js'), 'w', encoding='utf-8').write(src('supa.js'))
 print('site/ montado')
