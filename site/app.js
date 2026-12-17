@@ -154,7 +154,7 @@ function colorize(m){const set=(re,prop,val)=>{for(const l of m.getStyle().layer
  set(/road_(trunk_primary|primary)$|highway_(major|primary)/,"line-color","#ffb347");set(/road_secondary_tertiary$/,"line-color","#ffe08a");set(/road_motorway$/,"line-color","#ff7f50");
  for(const l of m.getStyle().layers){if(l.type==="fill-extrusion"){try{m.setPaintProperty(l.id,"fill-extrusion-color",["interpolate",["linear"],["coalesce",["get","render_height"],0],0,"#f3d9b1",20,"#f0a868",60,"#d9795b",120,"#a85d8a"]);m.setPaintProperty(l.id,"fill-extrusion-opacity",.85)}catch{}}
   if(l.type==="fill"&&/building/.test(l.id)){try{m.setPaintProperty(l.id,"fill-color","#efcfa5")}catch{}}}}
-function initMap(){if(M.map||!window.maplibregl)return;
+function initMap(){window.__M=M;if(M.map||!window.maplibregl)return;
  M.map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/bright",center:[-43.94,-19.92],zoom:12,minZoom:3,maxZoom:19,attributionControl:{compact:true}});
  const RESERVA={version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",sources:{base:{type:"raster",tiles:["a","b","c","d"].map(s=>`https://${s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png`),tileSize:256,maxzoom:20,attribution:"© OpenStreetMap © CARTO"}},layers:[{id:"bg",type:"background",paint:{"background-color":"#f4efe6"}},{id:"base",type:"raster",source:"base"}]};
  const usarReserva=()=>{if(M.reserva||M.ready)return;M.reserva=true;console.warn("mapa principal não carregou; usando mapa reserva");M.map.setStyle(RESERVA)};
