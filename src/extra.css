@@ -99,3 +99,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:700px){.aviso-form{grid-template-columns:1fr}.alert-bar{padding:10px 12px 0}.g-aviso{flex-direction:column;align-items:stretch}}
 .pop-line .pop-eta b{background:none;color:#0b6b3a;padding:0;font-size:12px;border-radius:0}
 .pop-line .pop-badge{font-size:12px}
+.lg-f{cursor:pointer;border-radius:999px;padding:3px 8px;border:1px solid transparent;transition:background .15s}.lg-f:hover{background:#eef3fa;border-color:#cfdcec}
+.lg-f.on{background:#0b1727;color:#fff;border-color:#0b1727}.map-legend.filtering .lg-f:not(.on){opacity:.55}.lg-hint{font-size:12px;color:#5c6b7a;margin-right:4px}
