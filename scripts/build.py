@@ -32,4 +32,9 @@ open(os.path.join(R, 'site', 'index.html'), 'w', encoding='utf-8').write(html)
 open(os.path.join(R, 'site', 'app.js'), 'w', encoding='utf-8').write(src('app.js').replace('__ART__', art))
 open(os.path.join(R, 'site', 'debug.js'), 'w', encoding='utf-8').write(src('debug.js'))
 open(os.path.join(R, 'site', 'supa.js'), 'w', encoding='utf-8').write(src('supa.js'))
+import shutil, glob
+os.makedirs(os.path.join(R, 'site', 'data'), exist_ok=True)
+for f in glob.glob(os.path.join(R, 'site', 'data', '*.json')): os.remove(f)
+for c in ('fleet', 'lines', 'stops', 'live'):
+    for f in glob.glob(os.path.join(R, 'data', c + '_*.json')): shutil.copy(f, os.path.join(R, 'site', 'data'))
 print('site/ montado')

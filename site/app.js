@@ -164,13 +164,23 @@ function colorize(m){const set=(re,prop,val)=>{for(const l of m.getStyle().layer
  set(/road_(trunk_primary|primary)$|highway_(major|primary)/,"line-color","#ffb347");set(/road_secondary_tertiary$/,"line-color","#ffe08a");set(/road_motorway$/,"line-color","#ff7f50");
  for(const l of m.getStyle().layers){if(l.type==="fill-extrusion"){try{m.setPaintProperty(l.id,"fill-extrusion-color",["interpolate",["linear"],["coalesce",["get","render_height"],0],0,"#f3d9b1",20,"#f0a868",60,"#d9795b",120,"#a85d8a"]);m.setPaintProperty(l.id,"fill-extrusion-opacity",.85)}catch{}}
   if(l.type==="fill"&&/building/.test(l.id)){try{m.setPaintProperty(l.id,"fill-color","#efcfa5")}catch{}}}}
+/* modo escuro com mais contraste (azul-noite, ruas visíveis) */
+function colorizeDark(m){const L=m.getStyle().layers,set=(re,prop,val)=>{for(const l of L){if(re.test(l.id)){try{m.setPaintProperty(l.id,prop,val)}catch{}}}};
+ set(/^background$/,"background-color","#0f1828");set(/^landuse_residential$/,"fill-color","#142036");
+ set(/^water$/,"fill-color","#123a5c");set(/^waterway$/,"line-color","#1d5a8a");set(/^landuse_park$|^landcover_wood$/,"fill-color","#15392a");
+ set(/^building$/,"fill-color","#1b2840");set(/^building$/,"fill-outline-color","#26385a");
+ set(/^highway_minor$/,"line-color","#2b3b55");set(/^highway_path$/,"line-color","#26344b");
+ set(/^highway_major_casing$/,"line-color","#3a4f72");set(/^highway_major_inner$/,"line-color","#56709a");set(/^highway_major_subtle$/,"line-color","#3e5578");
+ set(/^highway_motorway_casing$/,"line-color","#8a5a1e");set(/^highway_motorway_inner$/,"line-color","#d08a32");set(/^highway_motorway_subtle$/,"line-color","#8a5a1e");
+ set(/^railway/,"line-color","#3c4a60");
+ for(const l of L)if(l.type==="symbol"&&!/^(buses|bus-labels|stops|bairros-label)$/.test(l.id)){try{m.setPaintProperty(l.id,"text-color","#b9c6da");m.setPaintProperty(l.id,"text-halo-color","#0b1220")}catch{}}}
 function initMap(){window.__M=M;if(M.map||!window.maplibregl)return;M.dark=localStorage.getItem("mapaTema")!=="claro";{const b=$("#mapTema");if(b){b.textContent=M.dark?"☀️ Claro":"🌙 Escuro";b.setAttribute("aria-pressed",M.dark)}}$("#map").classList.toggle("map-dark",M.dark);
  M.map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/"+(M.dark?"dark":"bright"),center:[-43.94,-19.92],zoom:12,minZoom:3,maxZoom:19,attributionControl:{compact:true}});
  const RESERVA={version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",sources:{base:{type:"raster",tiles:["a","b","c","d"].map(s=>`https://${s}.basemaps.cartocdn.com/rastertiles/${M.dark?"dark_all":"voyager"}/{z}/{x}/{y}@2x.png`),tileSize:256,maxzoom:20,attribution:"© OpenStreetMap © CARTO"}},layers:[{id:"bg",type:"background",paint:{"background-color":M.dark?"#0e1420":"#f4efe6"}},{id:"base",type:"raster",source:"base"}]};
  const usarReserva=()=>{if(M.reserva||M.ready)return;M.reserva=true;console.warn("mapa principal não carregou; usando mapa reserva");M.map.setStyle(RESERVA)};
  M.map.on("error",e=>{if(!M.ready&&!M.map.isStyleLoaded())usarReserva()});setTimeout(()=>{if(!M.ready)usarReserva()},8000);
  M.map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");M.map.addControl((M.geo=new maplibregl.GeolocateControl({trackUserLocation:true,showAccuracyCircle:true,positionOptions:{enableHighAccuracy:true},fitBoundsOptions:{maxZoom:16}})),"top-right");M.geo.on("error",e=>toast(e.code===1?"Permita o acesso à localização no navegador para ver onde você está.":"Não foi possível obter sua localização."));M.geo.on("geolocate",p=>{M.me=[p.coords.longitude,p.coords.latitude];nearMe()});M.map.addControl(new maplibregl.ScaleControl(),"bottom-left");
- M.map.on("load",()=>{const m=M.map;if(!M.dark)colorize(m);
+ M.map.on("load",()=>{const m=M.map;if(M.dark){if(!M.reserva)colorizeDark(m)}else colorize(m);
   m.addSource("sat",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19,attribution:"Imagens © Esri, Maxar, Earthstar Geographics"});
   const firstSymbol=m.getStyle().layers.find(l=>l.type==="symbol")?.id;m.addLayer({id:"sat",type:"raster",source:"sat",layout:{visibility:"none"}},firstSymbol);
   for(const c of[...Object.values(CONS_COLORS),OUT_COLOR,SEL_COLOR,SEMCOM_COLOR,"#55606e"])m.addImage("bus"+c,icon(g=>busGlyph(g,10,17,4.2,c),20,32),{pixelRatio:4});
@@ -199,7 +209,7 @@ function busFeatures(now){const A=M.anim,k=Math.min(1,(now-A.t0)/A.dur),line=cur
  for(const[p,b]of A.to){const isSel=p===M.sel;if(!isSel&&(!show||(line&&lineOfBus(b)!==String(line.code))))continue;const a=A.from.get(p);let lat=b.lat,lon=b.lon;if(a&&(a.lat!==b.lat||a.lon!==b.lon)&&Math.abs(a.lat-b.lat)<.02){lat=a.lat+(b.lat-a.lat)*k;lon=a.lon+(b.lon-a.lon)*k}
   out.push({type:"Feature",geometry:{type:"Point",coordinates:[lon,lat]},properties:{prefix:b.prefix,color:busColor(b),dg:b.dg>=0?b.dg:0,moving:b.vel>0&&!semCom(b),label:b.prefix+(b.line?" · "+b.line:""),sel:isSel}})}return out}
 let lastPaint=0;function renderBusLayer(){if(!M.ready)return;const now=performance.now();M.map.getSource("buses").setData(fc(busFeatures(now)));lastPaint=now;if(M.sel&&M.popup?.isOpen?.()){const b=M.anim.to.get(M.sel);const f=busFeatures(now).find(x=>x.properties.prefix===M.sel);if(f)M.popup.setLngLat(f.geometry.coordinates)}}
-function animLoop(t){if(current==="mapa"&&M.ready&&t-lastPaint>90&&t-M.anim.t0<M.anim.dur+200)renderBusLayer();requestAnimationFrame(animLoop)}requestAnimationFrame(animLoop);
+function animLoop(t){if(current==="mapa"&&M.ready&&t-lastPaint>140&&t-M.anim.t0<M.anim.dur+200)renderBusLayer();requestAnimationFrame(animLoop)}requestAnimationFrame(animLoop);
 function applyPositions(rows,meta){const to=new Map();for(const r of rows){const b={prefix:String(r[0]),lat:r[1],lon:r[2],vel:r[3],nl:r[4],line:r[5]||S.lineConv?.[r[4]]||"",hr:r[6],sv:r[7],dg:r[8]??-1};to.set(b.prefix,b)}
  const now=performance.now(),k=Math.min(1,(now-M.anim.t0)/M.anim.dur),from=new Map();for(const[p,b]of M.anim.to){const a=M.anim.from.get(p);from.set(p,a?{...b,lat:a.lat+(b.lat-a.lat)*k,lon:a.lon+(b.lon-a.lon)*k}:b)}
  M.anim={from,to,t0:now,dur:20000};S.live=[...to.values()];S.liveBy=to;S.liveMeta=meta;updateLiveNote();renderBusLayer();renderLineBuses();if(current==="gestor")renderGestor()}
@@ -213,7 +223,7 @@ const LIVE_SOURCES=[
  async cfg=>{const r=await fetch(cfg.url+"/functions/v1/onibus-ao-vivo",{headers:{apikey:cfg.anonKey,Authorization:"Bearer "+cfg.anonKey},signal:AbortSignal.timeout(12000)});const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||r.status);return j},
  async()=>{const r=await fetch("https://temporeal.pbh.gov.br/?param=C",{signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error(r.status);const buf=await r.arrayBuffer();let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch{t=new TextDecoder("windows-1252").decode(buf)}return parseTempoReal(t)}];
 async function pollLive(){const cfg=window.FROTA_CONFIG||{};if(!cfg.url)return false;const order=M.liveSrc!=null?[M.liveSrc,...LIVE_SOURCES.keys()].filter((v,i,s)=>s.indexOf(v)===i):[...LIVE_SOURCES.keys()];
- for(const i of order){try{const j=await LIVE_SOURCES[i](cfg);if(!j.rows?.length)throw new Error("sem dados");M.liveSrc=i;applyPositions(j.rows,{capturedAt:j.capturedAt,count:j.count,live:true});return true}catch(e){console.warn("ao vivo indisponível (fonte "+i+")",e)}}
+ for(const i of order){if(i===0&&M.edgeFail&&Date.now()-M.edgeFail<300000)continue;try{const j=await LIVE_SOURCES[i](cfg);if(!j.rows?.length)throw new Error("sem dados");M.liveSrc=i;applyPositions(j.rows,{capturedAt:j.capturedAt,count:j.count,live:true});return true}catch(e){if(i===0)M.edgeFail=Date.now();console.warn("ao vivo indisponível (fonte "+i+")",e)}}
  return false}
 async function startLive(){if(M.timer)return;if(S.liveSnapshot&&!S.live.length)applyPositions(S.liveSnapshot.rows,{...S.liveSnapshot.meta,live:false});await pollLive();M.timer=setInterval(()=>{if(!document.hidden)pollLive()},20000)}
 function busPopupHTML(b){const v=veh(b.prefix);return `<div class="pop-pre">${esc(b.prefix)}</div><div class="pop-row"><span>Linha</span><b>${(()=>{const c=S.lineConvName[b.nl];return c?esc(c.linha)+"<br><small style=\"font-weight:500\">"+esc(c.nome)+"</small>":b.line?esc(b.line):b.nl?"cód. "+esc(b.nl):"—"})()}</b></div><div class="pop-row"><span>Bairro</span><b>${esc(bairroTxt(b.lon,b.lat))}</b></div><div class="pop-row"><span>Velocidade</span><b>${esc(b.vel)} km/h</b></div><div class="pop-row"><span>Situação</span><b>${v?v.status==="out"?'<span style="color:#d62828">Desativado</span>':"Em operação":'<span style="color:#d62828">Fora do cadastro</span>'}</b></div><div class="pop-row"><span>Registro</span><b>${esc(fmtDT(b.hr))}</b></div>${semCom(b)?`<div class="pop-row"><span>GPS</span><b style="color:#6b7480">Sem comunicação há ${Math.round(semComMin(b))} min</b></div>`:""}${v?`<div class="pop-sub">${esc(v.carroceria)} · ${esc(v.consortium)}</div>`:""}<button class="button button-primary" data-vehicle="${esc(b.prefix)}" style="width:100%;margin-top:6px;min-height:36px">Abrir ficha</button>`}
@@ -453,14 +463,14 @@ async function start(){go(location.hash.slice(1)||"inicio",true);
  S.db=db;S.user=user;S.assets=assets;
  if(!db){$("#srcNote").textContent="Configuração do Supabase ausente";clearTimeout(loadTimer);render();return}
  claudeShim.sb?.auth.onAuthStateChange((ev,ses)=>{const id=ses?.user?.id||null;if((ev==="SIGNED_IN"||ev==="SIGNED_OUT")&&id!==(S.uid||null))location.reload()});
- if(user){try{S.uid=await user.id()}catch{}try{S.isAdmin=!!(await user.canEdit())}catch{}try{S.canWrite=await user.can("data.write")}catch{}}
- updateSide();startPresence();
  sub("fleet",s=>{S.fleetMeta=null;S.fleetChunks={};for(const d of s.docs){if(d.id==="meta")S.fleetMeta=d.data();else S.fleetChunks[d.id]=d.data().rows}rebuildFleet();$("#srcNote").textContent=S.fleetMeta?`Frota: ${S.fleetMeta.month}`:"Base ainda não importada"});
  sub("lines",s=>{S.linesMeta=null;S.lineChunks={};for(const d of s.docs){if(d.id==="meta")S.linesMeta=d.data();else S.lineChunks[d.id]=d.data().rows}rebuildLines()});
  sub("stops",s=>{S.stopsMeta=null;S.stopChunks={};for(const d of s.docs){if(d.id==="meta")S.stopsMeta=d.data();else S.stopChunks[d.id]=d.data().rows}rebuildStops()});
  sub("live",s=>{S.liveMeta=null;const rows=[];for(const d of s.docs){if(d.id==="meta")S.liveMeta=d.data();else rows.push(...(d.data().rows||[]))}S.liveSnapshot=S.liveMeta?{rows,meta:S.liveMeta}:null;if(S.liveSnapshot&&M.ready&&!(S.liveMeta&&S.liveMeta.live&&S.live.length))applyPositions(rows,{...S.liveSnapshot.meta,live:false});if(current==="gestor")renderGestor()});
  sub("overrides",s=>mapColl(S.overrides,s));sub("companies",s=>mapColl(S.companies,s));sub("lineEdits",s=>mapColl(S.lineEdits,s));
  sub("posts",s=>mapColl(S.posts,s));sub("likes",s=>mapColl(S.likes,s));sub("comments",s=>mapColl(S.comments,s));sub("profiles",s=>mapColl(S.profiles,s));
+ if(user){try{S.uid=await user.id()}catch{}try{S.isAdmin=!!(await user.canEdit())}catch{}try{S.canWrite=await user.can("data.write")}catch{}}
+ updateSide();startPresence();render();
  sub("mod/state",s=>{const d=s.exists?s.data():{};S.mod={posts:d.posts||[],comments:d.comments||[],banned:d.banned||[]}},true);
  sub("site/content",s=>{S.site=s.exists?s.data():{}},true);
  if(S.isAdmin)sub("audit",s=>mapColl(S.audit,s));
