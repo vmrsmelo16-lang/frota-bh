@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     if (!cache || Date.now() - cache.at > 15000) {
-      const r = await fetch(FONTE, { headers: { "User-Agent": "FrotaBH/1.0" } });
+      const r = await fetch(FONTE, { headers: { "User-Agent": "FrotaBH/1.0" }, signal: AbortSignal.timeout(10000) });
       if (!r.ok) throw new Error("PBH respondeu " + r.status);
       const buf = new Uint8Array(await r.arrayBuffer());
       let text: string;
