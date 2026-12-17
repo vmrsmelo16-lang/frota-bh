@@ -147,7 +147,7 @@ function addBairrosLayer(){const m=M.map;if(!m||m.getSource("bairros")||!BAIRROS
  m.addLayer({id:"bairros-label",type:"symbol",source:"bairros",minzoom:12.5,maxzoom:16,layout:{"text-field":["get","nome"],"text-size":12,"text-font":["Noto Sans Bold"],"text-transform":"uppercase","text-letter-spacing":0.05,"symbol-placement":"point"},paint:{"text-color":"#1f3a5f","text-halo-color":"#fff","text-halo-width":1.6,"text-opacity":0.85}})}
 function initMap(){if(M.map||!window.maplibregl)return;
  M.map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:[-43.94,-19.92],zoom:12,minZoom:3,maxZoom:19,attributionControl:{compact:true}});
- M.map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");M.map.addControl(new maplibregl.GeolocateControl({trackUserLocation:true}),"top-right");M.map.addControl(new maplibregl.ScaleControl(),"bottom-left");
+ M.map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");M.map.addControl((M.geo=new maplibregl.GeolocateControl({trackUserLocation:true,showAccuracyCircle:true,positionOptions:{enableHighAccuracy:true},fitBoundsOptions:{maxZoom:16}})),"top-right");M.geo.on("error",e=>toast(e.code===1?"Permita o acesso à localização no navegador para ver onde você está.":"Não foi possível obter sua localização."));M.geo.on("geolocate",p=>{M.me=[p.coords.longitude,p.coords.latitude];nearMe()});M.map.addControl(new maplibregl.ScaleControl(),"bottom-left");
  M.map.on("load",()=>{const m=M.map;
   m.addSource("sat",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19,attribution:"Imagens © Esri, Maxar, Earthstar Geographics"});
   const firstSymbol=m.getStyle().layers.find(l=>l.type==="symbol")?.id;m.addLayer({id:"sat",type:"raster",source:"sat",layout:{visibility:"none"}},firstSymbol);
@@ -198,6 +198,11 @@ function showStop(coord,codes){M.popup?.remove();const ls=codes.map(c=>S.lines.f
 function fitLine(code){const l=S.lines.find(x=>String(x.code)===String(code));const pts=[...(l?.geo?.flat()||[]),...(l?.stops||[])];if(!pts.length||!M.map)return;let a=90,b=-90,c=180,d=-180;for(const[la,lo]of pts){a=Math.min(a,la);b=Math.max(b,la);c=Math.min(c,lo);d=Math.max(d,lo)}M.map.fitBounds([[c,a],[d,b]],{padding:40})}
 $("#mapLine").addEventListener("change",()=>{mapData();if($("#mapLine").value)fitLine($("#mapLine").value)});
 $("#mapBuses").addEventListener("change",renderBusLayer);$("#mapFind").addEventListener("submit",e=>{e.preventDefault();selectBus($("#mapPrefix").value.trim())});
+$("#mapMe").addEventListener("click",()=>{if(M.failed){toast("O mapa não abriu neste navegador.");return}if(!M.ready){go("mapa");setTimeout(()=>$("#mapMe").click(),800);return}M.geo.trigger()});
+function nearMe(){if(!M.me)return;const[x,y]=M.me,d=(la,lo)=>Math.hypot((lo-x)*Math.cos(y*Math.PI/180),la-y)*111.32;
+ const buses=S.live.map(b=>({b,km:d(b.lat,b.lon)})).sort((p,q)=>p.km-q.km).slice(0,5);
+ const bai=BAIRROS.ready?bairroAt(x,y):null;
+ $("#nearMe").innerHTML=`<b>📍 Você está aqui${bai?" · bairro "+esc(bai):""}.</b> ${buses.length?"Ônibus mais próximos: "+buses.map(({b,km})=>`<button class="map-btn" data-mapbus="${esc(b.prefix)}">${esc(b.prefix)} · ${km<1?Math.round(km*1000)+" m":km.toFixed(1)+" km"}</button>`).join(" "):""}`;$("#nearMe").classList.remove("hidden")}
 $("#mapReset").addEventListener("click",()=>M.map?.flyTo({center:[-43.94,-19.92],zoom:12}));
 $("#mapSat").addEventListener("click",()=>{if(!M.ready)return;M.sat=!M.sat;M.map.setLayoutProperty("sat","visibility",M.sat?"visible":"none");$("#mapSat").textContent=M.sat?"Mapa":"Satélite";$("#mapSat").setAttribute("aria-pressed",M.sat)});
 
