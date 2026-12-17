@@ -70,3 +70,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .featured-item .map-btn{margin-left:auto}
 .map-sat.map-me{left:auto;right:auto;left:110px}
 #nearMe.hidden{display:none!important}
+#lineBuses.hidden{display:none}
+.line-bus-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px;max-height:320px;overflow:auto}
+.line-bus{display:flex;gap:8px;align-items:center;border:1px solid #e3e8ef;border-radius:10px;padding:6px 8px;font-size:13px}
+.line-bus .map-btn{margin-left:auto}
+.lb-dot{width:10px;height:10px;border-radius:50%;flex:none}
