@@ -167,7 +167,7 @@ function mapData(){if(!M.ready)return;const line=curLine();
  M.map.getSource("stops").setData(fc(S.stops.map(s=>({type:"Feature",geometry:{type:"Point",coordinates:[s[1],s[0]]},properties:{lines:JSON.stringify(s[2]||[])}}))));
  M.map.getSource("line").setData(fc(line?.geo?.length?[{type:"Feature",geometry:{type:"MultiLineString",coordinates:line.geo.map(seg=>seg.map(([a,b])=>[b,a]))},properties:{}}]:[]));renderBusLayer()}
 const curLine=()=>S.lines.find(l=>String(l.code)===$("#mapLine").value);
-function drawMap(){if(current!=="mapa")return;initMap();if(M.map)M.map.resize();mapData()}
+function drawMap(){if(current!=="mapa")return;if(M.failed)return;try{initMap()}catch(e){M.failed=true;M.map=null;console.warn(e);$("#map").innerHTML='<div style="padding:40px;text-align:center;color:#334"><b>Não foi possível abrir o mapa neste navegador.</b><br>O mapa precisa de WebGL. Tente atualizar o navegador ou ativar a aceleração de hardware.</div>';return}if(M.map)M.map.resize();mapData()}
 /* ônibus: posição animada entre duas leituras */
 function busFeatures(now){const A=M.anim,k=Math.min(1,(now-A.t0)/A.dur),line=curLine(),show=$("#mapBuses").checked,out=[];if(!show)return out;
  for(const[p,b]of A.to){if(line&&lineOfBus(b)!==String(line.code))continue;const a=A.from.get(p);let lat=b.lat,lon=b.lon;if(a&&(a.lat!==b.lat||a.lon!==b.lon)&&Math.abs(a.lat-b.lat)<.02){lat=a.lat+(b.lat-a.lat)*k;lon=a.lon+(b.lon-a.lon)*k}
