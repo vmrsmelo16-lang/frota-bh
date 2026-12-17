@@ -82,3 +82,4 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 .map-sat.map-tema{left:12px;top:60px}
 .map-dark{background:#0e1420}
+.pop-line span{display:flex;flex-direction:column;gap:2px}.pop-eta{display:block;color:#0b6b3a;font-size:12px}.pop-eta b{color:#0b6b3a}.pop-eta.muted{color:#7a8797}.pop-note{margin-top:6px;font-size:11px;color:#7a8797;line-height:1.3}
