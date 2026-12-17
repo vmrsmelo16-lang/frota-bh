@@ -137,7 +137,7 @@ function busGlyph(g,x,y,s,c,dg=-1,sel=false){const L=s*3.2,W=s*1.25,r=W*.3;g.sav
  g.fillStyle="#fff";g.beginPath();g.moveTo(0,-L/2-s*.9);g.lineTo(-s*.45,-L/2-s*.2);g.lineTo(s*.45,-L/2-s*.2);g.closePath();g.fill();g.restore()}
 function stopGlyph(g,x,y,s){const r=s*.35;g.fillStyle="#1f3a5f";g.beginPath();g.roundRect(x-s,y-s,s*2,s*2,r);g.fill();g.fillStyle="#e8f1fb";g.beginPath();g.roundRect(x-s*.72,y-s*.72,s*1.44,s*1.44,r*.7);g.fill();
  g.fillStyle="#1f3a5f";g.fillRect(x-s*.42,y-s*.5,s*.84,s*.78);g.fillStyle="#e8f1fb";g.fillRect(x-s*.3,y-s*.38,s*.6,s*.28);g.fillStyle="#1f3a5f";g.fillRect(x-s*.36,y+s*.28,s*.18,s*.16);g.fillRect(x+s*.18,y+s*.28,s*.18,s*.16)}
-function icon(draw,w,h){const c=document.createElement("canvas"),k=2;c.width=w*k;c.height=h*k;const g=c.getContext("2d");g.scale(k,k);draw(g);return{width:c.width,height:c.height,data:new Uint8Array(g.getImageData(0,0,c.width,c.height).data.buffer)}}
+function icon(draw,w,h){const c=document.createElement("canvas"),k=4;c.width=w*k;c.height=h*k;const g=c.getContext("2d");g.scale(k,k);draw(g);return{width:c.width,height:c.height,data:new Uint8Array(g.getImageData(0,0,c.width,c.height).data.buffer)}}
 const busColor=b=>{if(b.prefix===M.sel)return SEL_COLOR;const v=S.byPrefix.get(String(b.prefix));return(!v||v.status==="out")?OUT_COLOR:CONS_COLORS[v.consortium]||"#55606e"};
 const lineOfBus=b=>b.line||"";
 const baseCode=l=>String(l||"").split("-")[0];
@@ -171,12 +171,12 @@ function initMap(){window.__M=M;if(M.map||!window.maplibregl)return;
  M.map.on("load",()=>{const m=M.map;colorize(m);
   m.addSource("sat",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19,attribution:"Imagens © Esri, Maxar, Earthstar Geographics"});
   const firstSymbol=m.getStyle().layers.find(l=>l.type==="symbol")?.id;m.addLayer({id:"sat",type:"raster",source:"sat",layout:{visibility:"none"}},firstSymbol);
-  for(const c of[...Object.values(CONS_COLORS),OUT_COLOR,SEL_COLOR,"#55606e"])m.addImage("bus"+c,icon(g=>busGlyph(g,10,17,4.2,c),20,32),{pixelRatio:2});
-  m.addImage("stop",icon(g=>stopGlyph(g,9,9,8),18,18),{pixelRatio:2});
+  for(const c of[...Object.values(CONS_COLORS),OUT_COLOR,SEL_COLOR,"#55606e"])m.addImage("bus"+c,icon(g=>busGlyph(g,10,17,4.2,c),20,32),{pixelRatio:4});
+  m.addImage("stop",icon(g=>stopGlyph(g,9,9,8),18,18),{pixelRatio:4});
   m.addSource("line",{type:"geojson",data:fc([])});m.addSource("stops",{type:"geojson",data:fc([])});m.addSource("buses",{type:"geojson",data:fc([])});
   m.addLayer({id:"line-casing",type:"line",source:"line",paint:{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,6,16,12],"line-opacity":.95},layout:{"line-cap":"round","line-join":"round"}});m.addLayer({id:"line",type:"line",source:"line",paint:{"line-color":"#e5533d","line-width":["interpolate",["linear"],["zoom"],10,3,16,7],"line-opacity":.85},layout:{"line-cap":"round","line-join":"round"}});
   m.addLayer({id:"stops",type:"symbol",source:"stops",minzoom:14,layout:{"icon-image":"stop","icon-size":["interpolate",["linear"],["zoom"],14,.7,18,1.2],"icon-allow-overlap":true}});
-  m.addLayer({id:"buses",type:"symbol",source:"buses",layout:{"icon-image":["concat","bus",["get","color"]],"icon-rotate":["get","dg"],"icon-rotation-alignment":"map","icon-allow-overlap":true,"icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],10,.55,14,.9,18,1.5],
+  m.addLayer({id:"buses",type:"symbol",source:"buses",layout:{"icon-image":["concat","bus",["get","color"]],"icon-rotate":["get","dg"],"icon-rotation-alignment":"map","icon-allow-overlap":true,"icon-ignore-placement":true,"icon-size":["interpolate",["linear"],["zoom"],9,1.1,12,1.6,14,2.1,16,2.6,18,3.2],
    "text-field":["step",["zoom"],"",15,["get","label"]],"text-size":11,"text-offset":[1.4,0],"text-anchor":"left","text-optional":true,"text-font":["Noto Sans Bold"]},paint:{"text-color":"#0b1727","text-halo-color":"#fff","text-halo-width":1.5,"icon-opacity":["case",["get","moving"],1,.7]}});
   for(const id of["buses","stops"]){m.on("mouseenter",id,()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave",id,()=>m.getCanvas().style.cursor="")}
   m.on("click","buses",e=>{selectBus(e.features[0].properties.prefix,false)});
