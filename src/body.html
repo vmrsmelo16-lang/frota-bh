@@ -1,0 +1,151 @@
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#inicio" data-page="inicio">
+      <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="7" width="38" height="29" rx="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 14h28v12H10z" fill="currentColor" opacity=".25"/><path d="M13 39h22M15 36v3m18-3v3M12 31h24" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="31" r="2.5" fill="currentColor"/><circle cx="33" cy="31" r="2.5" fill="currentColor"/></svg></span>
+      <span><strong>FROTA <b>BH</b></strong><small>TRANSPORTE COLETIVO</small></span>
+    </a>
+    <div class="workspace-label">Portal</div>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <button class="nav-item" data-page="inicio"><span class="nav-icon">◫</span> Início</button>
+      <button class="nav-item" data-page="frota"><span class="nav-icon">▤</span> Frota de veículos</button>
+      <button class="nav-item" data-page="empresas"><span class="nav-icon">▦</span> Empresas</button>
+      <button class="nav-item" data-page="linhas"><span class="nav-icon">⇄</span> Linhas</button>
+      <button class="nav-item" data-page="mapa"><span class="nav-icon">⌖</span> Mapa</button>
+    </nav>
+    <div class="workspace-label secondary-label">Comunidade</div>
+    <nav class="main-nav">
+      <button class="nav-item" data-page="comunidade"><span class="nav-icon">▧</span> Fotografias</button>
+      <button class="nav-item" data-page="perfil"><span class="nav-icon">☆</span> Meu perfil <span class="nav-count" id="favCount">0</span></button>
+    </nav>
+    <div id="adminNav" class="hidden">
+      <div class="workspace-label secondary-label">Administração</div>
+      <nav class="main-nav"><button class="nav-item" data-page="admin"><span class="nav-icon">⌘</span> Painel administrativo</button></nav>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="source-card"><span class="source-dot"></span><div><strong id="srcTitle">Base oficial PBH</strong><small id="srcNote">Carregando…</small></div></div>
+      <button class="profile-button" data-page="perfil"><span class="avatar" id="sideAvatar">?</span><span class="profile-copy"><strong id="sideName">Visitante</strong><small id="sideRole">Entrar</small></span><span class="profile-more">⋯</span></button>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu">☰</button>
+      <div class="breadcrumb"><span>Frota BH</span><i>/</i><strong id="crumb">Início</strong></div>
+      <div class="top-actions"><button class="user-chip" data-page="perfil"><span class="avatar small" id="topAvatar">?</span><span id="topName">Entrar</span></button></div>
+    </header>
+
+    <!-- INÍCIO -->
+    <section class="page" id="page-inicio">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow light">Belo Horizonte · transporte coletivo</div>
+          <h1 id="heroTitle">Conheça a frota<br><em>que move BH.</em></h1>
+          <p id="heroText">Consulte os ônibus pelo prefixo, veja empresas e linhas, e compartilhe suas fotos com a comunidade.</p>
+          <div class="hero-actions"><button class="button button-white" data-page="frota">Consultar a frota <span>→</span></button><button class="button button-glass" data-page="comunidade">Ver fotografias</button></div>
+          <div class="hero-foot"><span class="live-dot"></span> <span id="heroFoot">Dados abertos da Prefeitura de Belo Horizonte</span></div>
+        </div>
+        <div class="hero-photo"><img id="heroImg" src="hero.jpg" alt="Ônibus articulado 20596 do MOVE em Belo Horizonte"><div class="photo-credit" id="heroCredit">Foto: Gabriel Costa Guimarães · Ônibus Brasil</div></div>
+      </div>
+      <div class="notice hidden" id="siteNotice"><span class="notice-icon">i</span><div><strong id="noticeTitle"></strong><p id="noticeText"></p></div></div>
+      <div class="stat-grid">
+        <article class="stat-card"><div class="stat-top"><span>Veículos no cadastro</span><span class="stat-icon blue">▤</span></div><strong id="stVeh">–</strong><small id="stVehNote">Cadastro de frota PBH</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Consórcios e empresas</span><span class="stat-icon violet">▦</span></div><strong id="stOps">–</strong><small>Operando no sistema</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Linhas</span><span class="stat-icon green">⇄</span></div><strong id="stLines">–</strong><small id="stLinesNote">Catálogo de linhas</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Fotos da comunidade</span><span class="stat-icon amber">▧</span></div><strong id="stPhotos">–</strong><small>Enviadas pelos usuários</small></article>
+      </div>
+      <div class="section-heading"><div><div class="eyebrow">Consulta rápida</div><h2>Encontre um ônibus</h2><p>Digite o prefixo do veículo.</p></div></div>
+      <form class="quick-search panel" id="homeForm"><span class="search-symbol">⌕</span><input id="homeSearch" type="search" inputmode="numeric" placeholder="Ex.: 20596" autocomplete="off"><button class="button button-primary">Pesquisar</button></form>
+      <div class="content-grid">
+        <section class="panel"><div class="panel-heading"><div><h2>Destaques da frota</h2><p id="featNote">Veículos que entraram em operação mais recentemente.</p></div><button class="text-link" data-page="frota">Ver todos →</button></div><div class="featured-vehicles" id="featured"></div></section>
+        <section class="panel photo-panel"><div class="panel-heading"><div><h2>Na cidade</h2><p>Últimas fotos da comunidade.</p></div><button class="text-link" data-page="comunidade">Galeria →</button></div><div class="mini-gallery" id="miniGallery"></div></section>
+      </div>
+      <div class="section-heading"><div><div class="eyebrow">Explore</div><h2>O que você encontra aqui</h2></div></div>
+      <div class="feature-grid">
+        <button class="feature-card" data-page="empresas"><span class="feature-icon purple">▦</span><strong>Empresas</strong><p>Consórcios e operadoras, com os veículos de cada uma.</p><b>Ver empresas →</b></button>
+        <button class="feature-card" data-page="linhas"><span class="feature-icon green">⇄</span><strong>Linhas</strong><p>Catálogo de linhas e itinerários.</p><b>Consultar linhas →</b></button>
+        <button class="feature-card" data-page="mapa"><span class="feature-icon orange">⌖</span><strong>Mapa</strong><p>Pontos de ônibus e trajetos das linhas.</p><b>Abrir mapa →</b></button>
+        <button class="feature-card" data-page="comunidade"><span class="feature-icon blue">▧</span><strong>Comunidade</strong><p>Fotos de ônibus, curtidas e comentários.</p><b>Ver fotos →</b></button>
+      </div>
+      <footer class="footer"><span>Frota BH <b>•</b> Projeto independente. Dados: Prefeitura de Belo Horizonte, Dados Abertos (CC BY).</span><span id="footUpd"></span></footer>
+    </section>
+
+    <!-- FROTA -->
+    <section class="page" id="page-frota">
+      <div class="page-heading"><div><div class="eyebrow">Base de veículos</div><h1>Frota de veículos</h1><p id="fleetSub">Cadastro de frota do sistema convencional e MOVE.</p></div></div>
+      <div class="search-panel panel">
+        <label class="search-box"><span>⌕</span><input id="fleetSearch" type="search" placeholder="Prefixo, modelo, carroceria ou consórcio" autocomplete="off"></label>
+        <div class="filter-row">
+          <div class="filter-group"><label for="fStatus">Situação</label><select id="fStatus"><option value="all">Todas</option><option value="op">Em operação</option><option value="out">Fora do cadastro</option></select></div>
+          <div class="filter-group"><label for="fCons">Consórcio</label><select id="fCons"><option value="all">Todos</option></select></div>
+          <div class="filter-group"><label for="fAr">Climatização</label><select id="fAr"><option value="all">Todos</option><option value="S">Ar-condicionado</option><option value="C">Climatizador</option><option value="N">Não possui</option></select></div>
+          <span class="result-count" id="fleetCount"></span>
+        </div>
+      </div>
+      <section class="panel fleet-list-panel"><div class="table-wrap"><table class="full-table"><thead><tr><th>Prefixo</th><th>Carroceria / chassi</th><th>Consórcio</th><th>Ano</th><th>Situação</th><th></th></tr></thead><tbody id="fleetRows"></tbody></table>
+        <div class="empty-state hidden" id="fleetEmpty"><span>⌕</span><strong id="fleetEmptyTitle">Nenhum veículo encontrado</strong><p id="fleetEmptyText">Revise a busca ou os filtros.</p></div></div>
+        <div style="text-align:center;padding:12px"><button class="button button-outline hidden" id="fleetMore">Mostrar mais</button></div>
+      </section>
+    </section>
+
+    <!-- EMPRESAS -->
+    <section class="page" id="page-empresas">
+      <div class="page-heading"><div><div class="eyebrow">Organização da frota</div><h1>Empresas e consórcios</h1><p>Os veículos agrupados por consórcio do cadastro da PBH e pelas empresas cadastradas pela administração.</p></div></div>
+      <div class="operator-grid" id="opGrid"></div>
+    </section>
+
+    <!-- LINHAS -->
+    <section class="page" id="page-linhas">
+      <div class="page-heading"><div><div class="eyebrow">Rede de transporte</div><h1>Linhas de ônibus</h1><p>Pesquise pelo número ou pelo nome da linha.</p></div></div>
+      <div class="line-toolbar panel"><span>⌕</span><input id="lineSearch" type="search" placeholder="Número ou nome da linha"><span class="result-count" id="lineCount"></span></div>
+      <div class="line-grid" id="lineGrid"></div>
+      <div class="empty-feature compact hidden" id="lineEmpty"><div class="empty-illustration">⇄</div><h2>Catálogo de linhas ainda não importado</h2><p>A administração importa o itinerário oficial da PBH no painel administrativo.</p></div>
+    </section>
+
+    <!-- MAPA -->
+    <section class="page" id="page-mapa">
+      <div class="page-heading"><div><div class="eyebrow">Localização</div><h1>Mapa</h1><p>Onde cada ônibus estava, pontos de ônibus e trajetos das linhas, com dados abertos da PBH.</p></div></div>
+      <div class="panel">
+        <div class="filter-row" style="margin-bottom:10px"><div class="filter-group"><label for="mapLine">Mostrar trajeto da linha</label><select id="mapLine"><option value="">Nenhuma</option></select></div><label style="display:flex;gap:6px;align-items:center;font-weight:600;font-size:13px"><input type="checkbox" id="mapBuses" checked style="width:20px;height:20px"> Mostrar ônibus</label><form id="mapFind" style="display:flex;gap:6px"><input id="mapPrefix" type="search" inputmode="numeric" placeholder="Localizar prefixo" aria-label="Localizar prefixo" style="width:170px"><button class="button button-outline">Localizar</button></form><button class="button button-outline" id="mapReset">Centralizar</button><span class="result-count" id="mapInfo"></span></div>
+        <div class="banner" id="liveNote"></div><div class="map-wrap"><div id="map" class="map-canvas" aria-label="Mapa com ruas, bairros, pontos e ônibus"></div><button class="map-sat" id="mapSat" aria-pressed="false">Satélite</button></div>
+        <div class="map-legend"><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:middle;margin-right:4px"><rect x="1" y="1" width="14" height="14" rx="3" fill="#1f3a5f"/><rect x="3" y="3" width="10" height="10" rx="2" fill="#e8f1fb"/><rect x="5" y="4.5" width="6" height="5.5" fill="#1f3a5f"/><rect x="6" y="5.3" width="4" height="2" fill="#e8f1fb"/></svg>Ponto de ônibus</span><span><i class="dot" style="background:#e5533d"></i>Trajeto da linha selecionada</span><span><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true" style="vertical-align:middle;margin-right:4px;opacity:1"><rect x="1" y="1" width="10" height="18" rx="3" fill="#1f6fd6" stroke="#fff"/><rect x="3" y="6" width="6" height="9" rx="1.5" fill="#ffffff55"/><rect x="2.5" y="2.5" width="7" height="2" fill="#bfe8f5"/></svg>Pampulha</span><span><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true" style="vertical-align:middle;margin-right:4px;opacity:1"><rect x="1" y="1" width="10" height="18" rx="3" fill="#f08a24" stroke="#fff"/><rect x="3" y="6" width="6" height="9" rx="1.5" fill="#ffffff55"/><rect x="2.5" y="2.5" width="7" height="2" fill="#bfe8f5"/></svg>BH Leste</span><span><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true" style="vertical-align:middle;margin-right:4px;opacity:1"><rect x="1" y="1" width="10" height="18" rx="3" fill="#239a52" stroke="#fff"/><rect x="3" y="6" width="6" height="9" rx="1.5" fill="#ffffff55"/><rect x="2.5" y="2.5" width="7" height="2" fill="#bfe8f5"/></svg>Dez</span><span><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true" style="vertical-align:middle;margin-right:4px;opacity:1"><rect x="1" y="1" width="10" height="18" rx="3" fill="#8a4fd1" stroke="#fff"/><rect x="3" y="6" width="6" height="9" rx="1.5" fill="#ffffff55"/><rect x="2.5" y="2.5" width="7" height="2" fill="#bfe8f5"/></svg>Dom Pedro II</span><span><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true" style="vertical-align:middle;margin-right:4px;opacity:1"><rect x="1" y="1" width="10" height="18" rx="3" fill="#d62828" stroke="#fff"/><rect x="3" y="6" width="6" height="9" rx="1.5" fill="#ffffff55"/><rect x="2.5" y="2.5" width="7" height="2" fill="#bfe8f5"/></svg>Desativado (fora do cadastro)</span><span><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true" style="vertical-align:middle;margin-right:4px;opacity:0.6"><rect x="1" y="1" width="10" height="18" rx="3" fill="#1f6fd6" stroke="#fff"/><rect x="3" y="6" width="6" height="9" rx="1.5" fill="#ffffff55"/><rect x="2.5" y="2.5" width="7" height="2" fill="#bfe8f5"/></svg>Parado (mais claro)</span><span><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true" style="vertical-align:middle;margin-right:4px;opacity:1"><rect x="1" y="1" width="10" height="18" rx="3" fill="#ffb703" stroke="#fff"/><rect x="3" y="6" width="6" height="9" rx="1.5" fill="#ffffff55"/><rect x="2.5" y="2.5" width="7" height="2" fill="#bfe8f5"/></svg>Selecionado</span><span><i class="dot" style="background:#fde9a8;border:1px solid #cfc8bc"></i>Avenidas e rodovias</span><span><i class="dot" style="background:#e4ddd0;border-radius:2px"></i>Quarteirões</span><span>Mapa: © OpenStreetMap, OpenFreeMap · Satélite: Esri · Dados: PBH (CC BY)</span></div>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Toque num ônibus para ver o prefixo, a linha e a velocidade, ou num ponto para ver as linhas que passam nele. Duplo clique aproxima.</p>
+      </div>
+    </section>
+
+    <!-- COMUNIDADE -->
+    <section class="page" id="page-comunidade">
+      <div class="page-heading"><div><div class="eyebrow">Comunidade</div><h1>Fotografias</h1><p>Fotos de ônibus de BH enviadas pelos usuários.</p></div><button class="button button-primary" id="newPostBtn">+ Publicar foto</button></div>
+      <div class="panel hidden" id="postForm">
+        <h2 style="margin-top:0">Nova publicação</h2>
+        <form class="stack-form" id="postFormEl">
+          <label>Foto<input id="postFile" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+          <div class="form-grid"><label>Prefixo fotografado<input id="postPrefix" type="text" inputmode="numeric" placeholder="Ex.: 20596"></label><label>Linha (opcional)<input id="postLine" type="text"></label><label>Local (opcional)<input id="postPlace" type="text" placeholder="Ex.: Av. Afonso Pena"></label></div>
+          <small id="postMatch" class="muted"></small>
+          <label>Legenda<textarea id="postCaption" maxlength="500"></textarea></label>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input id="postRights" type="checkbox" required style="width:20px;height:20px"> A foto é minha e autorizo a publicação no Frota BH.</label>
+          <div><button class="button button-primary" id="postSubmit">Publicar</button> <button type="button" class="button button-outline" id="postCancel">Cancelar</button> <span id="postStatus" class="muted"></span></div>
+        </form>
+      </div>
+      <div class="filter-row" style="margin:14px 0"><div class="filter-group"><label for="feedSearch">Filtrar</label><input id="feedSearch" type="search" placeholder="Prefixo, linha ou legenda"></div><div class="filter-group"><label for="feedSort">Ordenar</label><select id="feedSort"><option value="new">Mais recentes</option><option value="top">Mais curtidas</option></select></div><span class="result-count" id="feedCount"></span></div>
+      <div class="post-grid" id="feed"></div>
+      <div class="empty-feature compact hidden" id="feedEmpty"><div class="empty-illustration">▧</div><h2>Nenhuma foto ainda</h2><p>Seja a primeira pessoa a publicar uma foto de ônibus de BH.</p></div>
+    </section>
+
+    <!-- PERFIL -->
+    <section class="page" id="page-perfil">
+      <div class="page-heading"><div><div class="eyebrow">Sua área</div><h1>Meu perfil</h1></div></div>
+      <div id="profileArea"></div>
+    </section>
+
+    <!-- ADMIN -->
+    <section class="page" id="page-admin">
+      <div class="page-heading"><div><div class="eyebrow">Administração</div><h1>Painel administrativo</h1><p>Mantenha o portal atualizado sem mexer no código.</p></div></div>
+      <div class="tabs" id="adminTabs"></div>
+      <div id="adminBody"></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop hidden" id="modal"><div class="modal vehicle-modal"><button class="modal-close" data-close="modal" aria-label="Fechar">×</button><div id="modalBody"></div></div></div>
+<div class="modal-backdrop hidden" id="lightbox"><div class="photo-modal lightbox"><button class="modal-close light-close" data-close="lightbox" aria-label="Fechar">×</button><img id="lightImg" alt=""><div class="photo-modal-caption"><strong id="lightCap"></strong></div></div></div>
+<div class="toast" id="toast" role="status"></div>
