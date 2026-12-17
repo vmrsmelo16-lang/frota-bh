@@ -79,3 +79,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .g-bar{margin:10px 0}.g-bar-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}.g-track{position:relative;height:12px;background:#eef2f6;border-radius:6px;overflow:hidden;margin-top:4px}.g-track span{display:block;height:100%;border-radius:6px}
 .g-alert{padding:8px 10px;margin:8px 0;background:#f8fafc;border-radius:8px}.g-alert summary{cursor:pointer;font-weight:700}.g-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .g-online{font-size:16px;display:flex;align-items:center;gap:8px}.g-online strong{font-size:24px}
+
+.map-sat.map-tema{left:12px;top:60px}
+.map-dark{background:#0e1420}
