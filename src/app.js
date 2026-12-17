@@ -255,7 +255,9 @@ function showCongest(f){const x=S.congest?.[f.properties.i];if(!x)return;M.popup
 const FILTER_NAMES={fora:"Ônibus novos ou fora do cadastro",semcom:"Sem comunicação",rodando:"Rodando",parado:"Parados"};
 function busMatch(b,f){const v=S.byPrefix.get(String(b.prefix));if(f.startsWith("cons:"))return(v?v.consortium:consByNumber(b.prefix))===f.slice(5);
  if(f==="fora")return!v||v.status==="out";if(f==="semcom")return semCom(b);if(f==="rodando")return b.vel>0&&!semCom(b);if(f==="parado")return!(b.vel>0)&&!semCom(b);return true}
-const filterMatch=b=>[...M.filters].some(f=>busMatch(b,f));
+/* dentro do mesmo grupo vale qualquer um; entre grupos (consórcio x situação x cadastro) precisa atender a todos */
+const filterGroup=f=>f.startsWith("cons:")?"c":f==="fora"?"f":"s";
+const filterMatch=b=>{const g={};for(const f of M.filters)(g[filterGroup(f)]=g[filterGroup(f)]||[]).push(f);return Object.values(g).every(fs=>fs.some(f=>busMatch(b,f)))};
 const filterName=f=>f.startsWith("cons:")?f.slice(5).replace("Consórcio ",""):FILTER_NAMES[f];
 function setFilter(f){M.filters=M.filters||new Set();if(f===null)M.filters.clear();else if(M.filters.has(f))M.filters.delete(f);else M.filters.add(f);
  $$(".lg-f").forEach(x=>x.classList.toggle("on",M.filters.has(x.dataset.filter)));$(".map-legend").classList.toggle("filtering",M.filters.size>0);
