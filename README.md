@@ -4,7 +4,6 @@ Portal da frota de ônibus de Belo Horizonte com dados abertos da PBH (CC BY): b
 
 - `src/`: código do site. `python3 scripts/build.py` monta `site/`.
 - `site/`: publicado no GitHub Pages. `site/config.js` guarda só o Project URL e a chave **anon** (pública).
-- `supabase/`: banco (RLS), armazenamento de fotos e a função `onibus-ao-vivo` (posições da PBH a cada 20 s).
-- `data/`: dados da PBH já convertidos, carregados por `scripts/seed.mjs`.
+- `supabase/`: banco (RLS), fotos e a função `onibus-ao-vivo` (posições da PBH a cada 20 s), aplicados pelo conector do Supabase.
+- `data/`: dados da PBH já convertidos, carregados na tabela `docs`.
 
-Chaves secretas (service_role, senha do banco, token) ficam só em Settings → Secrets and variables → Actions.
