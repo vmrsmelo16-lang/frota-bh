@@ -217,7 +217,7 @@ const curLine=()=>{const v=$("#mapLine").value;if(!v)return null;return S.lines.
 function drawMap(pre){if(current!=="mapa"&&!pre)return;if(M.failed)return;try{initMap()}catch(e){M.failed=true;M.map=null;console.warn(e);$("#map").innerHTML='<div style="padding:40px;text-align:center;color:#334"><b>Não foi possível abrir o mapa neste navegador.</b><br>O mapa precisa de WebGL. Tente atualizar o navegador ou ativar a aceleração de hardware.</div>';return}if(M.map)M.map.resize();mapData()}
 /* ônibus: posição animada entre duas leituras */
 function busFeatures(now){const A=M.anim,k=Math.min(1,(now-A.t0)/A.dur),line=curLine(),show=$("#mapBuses").checked,out=[];
- for(const[p,b]of A.to){const isSel=p===M.sel;if(!isSel&&(!show||(line&&lineOfBus(b)!==String(line.code))||(M.filter&&!busMatch(b,M.filter))))continue;const a=A.from.get(p);let lat=b.lat,lon=b.lon;if(a&&(a.lat!==b.lat||a.lon!==b.lon)&&Math.abs(a.lat-b.lat)<.02){lat=a.lat+(b.lat-a.lat)*k;lon=a.lon+(b.lon-a.lon)*k}
+ for(const[p,b]of A.to){const isSel=p===M.sel;if(M.filters?.size){if(!filterMatch(b))continue}else if(!isSel&&(!show||(line&&lineOfBus(b)!==String(line.code))))continue;const a=A.from.get(p);let lat=b.lat,lon=b.lon;if(a&&(a.lat!==b.lat||a.lon!==b.lon)&&Math.abs(a.lat-b.lat)<.02){lat=a.lat+(b.lat-a.lat)*k;lon=a.lon+(b.lon-a.lon)*k}
   out.push({type:"Feature",geometry:{type:"Point",coordinates:[lon,lat]},properties:{prefix:b.prefix,color:busColor(b),dg:b.dg>=0?b.dg:0,moving:b.vel>0&&!semCom(b),label:b.prefix+(b.line?" · "+b.line:""),sel:isSel}})}return out}
 let lastPaint=0;function renderBusLayer(){if(!M.ready)return;const now=performance.now();M.map.getSource("buses").setData(fc(busFeatures(now)));lastPaint=now;if(M.sel&&M.popup?.isOpen?.()){const b=M.anim.to.get(M.sel);const f=busFeatures(now).find(x=>x.properties.prefix===M.sel);if(f)M.popup.setLngLat(f.geometry.coordinates)}}
 function animLoop(t){if(current==="mapa"&&M.ready&&t-lastPaint>140&&t-M.anim.t0<M.anim.dur+200)renderBusLayer();requestAnimationFrame(animLoop)}requestAnimationFrame(animLoop);
@@ -255,10 +255,15 @@ function showCongest(f){const x=S.congest?.[f.properties.i];if(!x)return;M.popup
 const FILTER_NAMES={fora:"Ônibus novos ou fora do cadastro",semcom:"Sem comunicação",rodando:"Rodando",parado:"Parados"};
 function busMatch(b,f){const v=S.byPrefix.get(String(b.prefix));if(f.startsWith("cons:"))return(v?v.consortium:consByNumber(b.prefix))===f.slice(5);
  if(f==="fora")return!v||v.status==="out";if(f==="semcom")return semCom(b);if(f==="rodando")return b.vel>0&&!semCom(b);if(f==="parado")return!(b.vel>0)&&!semCom(b);return true}
-function setFilter(f){M.filter=M.filter===f?null:f;$$(".lg-f").forEach(x=>x.classList.toggle("on",x.dataset.filter===M.filter));$(".map-legend").classList.toggle("filtering",!!M.filter);renderBusLayer();renderParked();updateFilterNote()}
-function updateFilterNote(){const el=$("#filterNote");if(!el)return;if(!M.filter){el.classList.add("hidden");return}const n=S.live.filter(b=>busMatch(b,M.filter)).length;
- el.innerHTML=`<b>Mostrando só: ${esc(M.filter.startsWith("cons:")?M.filter.slice(5):FILTER_NAMES[M.filter])}</b> · ${fmtN(n)} ônibus agora <button class="map-btn" id="filterClear">✕ Mostrar todos</button>${n&&n<=150?`<details style="margin-top:6px"><summary style="cursor:pointer">Ver a lista</summary><div class="g-chips" style="margin-top:6px">${S.live.filter(b=>busMatch(b,M.filter)).sort((a,b)=>String(a.prefix).localeCompare(String(b.prefix))).map(b=>`<button class="map-btn" data-mapbus="${esc(b.prefix)}">${esc(b.prefix)}${b.line?" · "+esc(b.line):""}</button>`).join(" ")}</div></details>`:""}`;el.classList.remove("hidden")}
-document.addEventListener("click",e=>{const x=e.target.closest(".lg-f");if(x){setFilter(x.dataset.filter);if(M.map&&current==="mapa")$("#map").scrollIntoView({behavior:"smooth",block:"center"});return}if(e.target.closest("#filterClear"))setFilter(M.filter)});
+const filterMatch=b=>[...M.filters].some(f=>busMatch(b,f));
+const filterName=f=>f.startsWith("cons:")?f.slice(5).replace("Consórcio ",""):FILTER_NAMES[f];
+function setFilter(f){M.filters=M.filters||new Set();if(f===null)M.filters.clear();else if(M.filters.has(f))M.filters.delete(f);else M.filters.add(f);
+ $$(".lg-f").forEach(x=>x.classList.toggle("on",M.filters.has(x.dataset.filter)));$(".map-legend").classList.toggle("filtering",M.filters.size>0);
+ if(M.filters.size&&M.popup&&M.sel){const b=S.liveBy.get(M.sel);if(b&&!filterMatch(b)){M.popup.remove();M.sel=null}}
+ renderBusLayer();renderParked();updateFilterNote()}
+function updateFilterNote(){const el=$("#filterNote");if(!el)return;if(!M.filters?.size){el.classList.add("hidden");return}const l=S.live.filter(filterMatch),n=l.length;
+ el.innerHTML=`<b>Mostrando só: ${[...M.filters].map(f=>esc(filterName(f))).join(" + ")}</b> · ${fmtN(n)} ônibus agora. Os outros estão escondidos. <button class="map-btn" id="filterClear">✕ Mostrar todos</button>${n&&n<=150?`<details style="margin-top:6px"><summary style="cursor:pointer">Ver a lista</summary><div class="g-chips" style="margin-top:6px">${l.sort((a,b)=>String(a.prefix).localeCompare(String(b.prefix))).map(b=>`<button class="map-btn" data-mapbus="${esc(b.prefix)}">${esc(b.prefix)}${b.line?" · "+esc(b.line):""}</button>`).join(" ")}</div></details>`:""}`;el.classList.remove("hidden")}
+document.addEventListener("click",e=>{const x=e.target.closest(".lg-f");if(x){setFilter(x.dataset.filter);if(M.map&&current==="mapa")$("#map").scrollIntoView({behavior:"smooth",block:"center"});return}if(e.target.closest("#filterClear"))setFilter(null)});
 document.addEventListener("keydown",e=>{const x=e.target.closest?.(".lg-f");if(x&&(e.key==="Enter"||e.key===" ")){e.preventDefault();setFilter(x.dataset.filter)}});
 /* recolhidos / sem sinal: ônibus ativos da frota que não estão na leitura ao vivo, na última posição conhecida */
 S.lastSeen=new Map();S.parked=new Map();
@@ -271,7 +276,7 @@ function computeParked(){const P=new Map();if(!S.liveMeta?.live)return P;const r
  for(const b of S.live){const age=(ref-hrMs(b.hr))/3600000;if(age>24)P.set(b.prefix,{prefix:b.prefix,ls:{lat:b.lat,lon:b.lon,hr:b.hr,nl:b.nl},age,cat:"s24"})}
  return P}
 function fmtAge(h){if(!isFinite(h))return"sem registro";if(h<1)return Math.max(1,Math.round(h*60))+" min";if(h<48)return Math.round(h)+" h";return Math.round(h/24)+" dias"}
-function renderParked(){S.parked=computeParked();const show=$("#mapParked")?.checked!==false&&!M.filter;
+function renderParked(){S.parked=computeParked();const show=$("#mapParked")?.checked!==false&&!M.filters?.size;
  if(M.ready){const fs=[];if(show)for(const x of S.parked.values()){if(!x.ls)continue;fs.push({type:"Feature",geometry:{type:"Point",coordinates:[x.ls.lon,x.ls.lat]},properties:{prefix:x.prefix,color:x.cat==="gar"?GAR_COLOR:SEM24_COLOR,dg:0}})}M.map.getSource("parked")?.setData(fc(fs))}
  const el=$("#parkedPanel");if(!el)return;if(!S.liveMeta?.live){el.innerHTML=`<b>Recolhidos e sem sinal:</b> aparecem quando as posições ao vivo estiverem carregadas.`;return}
  const all=[...S.parked.values()],gar=all.filter(x=>x.cat==="gar").sort((a,b)=>a.age-b.age),s24=all.filter(x=>x.cat==="s24"&&x.ls).sort((a,b)=>a.age-b.age),nunca=all.filter(x=>!x.ls);
