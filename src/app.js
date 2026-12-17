@@ -180,7 +180,7 @@ function initMap(){window.__M=M;if(M.map||!window.maplibregl)return;M.dark=local
  const usarReserva=()=>{if(M.reserva||M.ready)return;M.reserva=true;console.warn("mapa principal não carregou; usando mapa reserva");M.map.setStyle(RESERVA)};
  M.map.once("styledata",()=>{M.styleOk=true});M.map.on("error",e=>{if(!M.ready&&!M.styleOk)usarReserva()});setTimeout(()=>{if(!M.ready&&!M.styleOk)usarReserva()},12000);
  M.map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");M.map.addControl((M.geo=new maplibregl.GeolocateControl({trackUserLocation:true,showAccuracyCircle:true,positionOptions:{enableHighAccuracy:true},fitBoundsOptions:{maxZoom:16}})),"top-right");M.geo.on("error",e=>toast(e.code===1?"Permita o acesso à localização no navegador para ver onde você está.":"Não foi possível obter sua localização."));M.geo.on("geolocate",p=>{M.me=[p.coords.longitude,p.coords.latitude];nearMe()});M.map.addControl(new maplibregl.ScaleControl(),"bottom-left");
- M.map.on("load",()=>{const m=M.map;if(M.dark){if(!M.reserva)colorizeDark(m)}else colorize(m);
+ M.map.once("style.load",()=>{const m=M.map;if(M.dark){if(!M.reserva)colorizeDark(m)}else colorize(m);
   m.addSource("sat",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19,attribution:"Imagens © Esri, Maxar, Earthstar Geographics"});
   const firstSymbol=m.getStyle().layers.find(l=>l.type==="symbol")?.id;m.addLayer({id:"sat",type:"raster",source:"sat",layout:{visibility:"none"}},firstSymbol);
   for(const c of[...Object.values(CONS_COLORS),OUT_COLOR,SEL_COLOR,SEMCOM_COLOR,"#55606e"])m.addImage("bus"+c,icon(g=>busGlyph(g,10,17,4.2,c),20,32),{pixelRatio:4});
@@ -196,7 +196,7 @@ function initMap(){window.__M=M;if(M.map||!window.maplibregl)return;M.dark=local
   m.on("click","buses",e=>{selectBus(e.features[0].properties.prefix,false)});
   m.on("click","bus-dots",e=>{selectBus(e.features[0].properties.prefix,false)});m.on("mouseenter","bus-dots",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","bus-dots",()=>m.getCanvas().style.cursor="");
   m.on("click","stops",e=>{const f=e.features[0];if(m.queryRenderedFeatures(e.point,{layers:["buses"]}).length)return;showStop(f.geometry.coordinates,JSON.parse(f.properties.lines||"[]"))});
-  M.ready=true;addBairrosLayer();mapData();startLive()})}
+  M.ready=true;addBairrosLayer();mapData();renderBusLayer();startLive()})}
 const fc=f=>({type:"FeatureCollection",features:f});
 function renderLineBuses(){const el=$("#lineBuses");if(!el)return;const line=curLine();if(!line){el.classList.add("hidden");el.innerHTML="";return}
  const bs=S.live.filter(b=>lineOfBus(b)===String(line.code)).sort((p,q)=>q.vel-p.vel||p.prefix.localeCompare(q.prefix));const mov=bs.filter(b=>b.vel>0).length;
@@ -205,7 +205,7 @@ function mapData(){if(!M.ready)return;const line=curLine();renderLineBuses();
  M.map.getSource("stops").setData(fc(S.stops.map(s=>({type:"Feature",geometry:{type:"Point",coordinates:[s[1],s[0]]},properties:{lines:JSON.stringify(s[2]||[])}}))));
  M.map.getSource("line").setData(fc(line?.geo?.length?[{type:"Feature",geometry:{type:"MultiLineString",coordinates:line.geo.map(seg=>seg.map(([a,b])=>[b,a]))},properties:{}}]:[]));renderBusLayer()}
 const curLine=()=>{const v=$("#mapLine").value;if(!v)return null;return S.lines.find(l=>String(l.code)===v)||{code:v,name:(Object.values(S.lineConvName).find(x=>baseCode(x.linha)===v)||{}).nome||"",geo:[],stops:[]}};
-function drawMap(){if(current!=="mapa")return;if(M.failed)return;try{initMap()}catch(e){M.failed=true;M.map=null;console.warn(e);$("#map").innerHTML='<div style="padding:40px;text-align:center;color:#334"><b>Não foi possível abrir o mapa neste navegador.</b><br>O mapa precisa de WebGL. Tente atualizar o navegador ou ativar a aceleração de hardware.</div>';return}if(M.map)M.map.resize();mapData()}
+function drawMap(pre){if(current!=="mapa"&&!pre)return;if(M.failed)return;try{initMap()}catch(e){M.failed=true;M.map=null;console.warn(e);$("#map").innerHTML='<div style="padding:40px;text-align:center;color:#334"><b>Não foi possível abrir o mapa neste navegador.</b><br>O mapa precisa de WebGL. Tente atualizar o navegador ou ativar a aceleração de hardware.</div>';return}if(M.map)M.map.resize();mapData()}
 /* ônibus: posição animada entre duas leituras */
 function busFeatures(now){const A=M.anim,k=Math.min(1,(now-A.t0)/A.dur),line=curLine(),show=$("#mapBuses").checked,out=[];
  for(const[p,b]of A.to){const isSel=p===M.sel;if(!isSel&&(!show||(line&&lineOfBus(b)!==String(line.code))))continue;const a=A.from.get(p);let lat=b.lat,lon=b.lon;if(a&&(a.lat!==b.lat||a.lon!==b.lon)&&Math.abs(a.lat-b.lat)<.02){lat=a.lat+(b.lat-a.lat)*k;lon=a.lon+(b.lon-a.lon)*k}
@@ -468,7 +468,7 @@ async function start(){go(location.hash.slice(1)||"inicio",true);
  sub("fleet",s=>{S.fleetMeta=null;S.fleetChunks={};for(const d of s.docs){if(d.id==="meta")S.fleetMeta=d.data();else S.fleetChunks[d.id]=d.data().rows}rebuildFleet();$("#srcNote").textContent=S.fleetMeta?`Frota: ${S.fleetMeta.month}`:"Base ainda não importada"});
  sub("lines",s=>{S.linesMeta=null;S.lineChunks={};for(const d of s.docs){if(d.id==="meta")S.linesMeta=d.data();else S.lineChunks[d.id]=d.data().rows}rebuildLines()});
  sub("stops",s=>{S.stopsMeta=null;S.stopChunks={};for(const d of s.docs){if(d.id==="meta")S.stopsMeta=d.data();else S.stopChunks[d.id]=d.data().rows}rebuildStops()});
- sub("live",s=>{let meta=null;const rows=[];for(const d of s.docs){if(d.id==="meta")meta=d.data();else rows.push(...(d.data().rows||[]))}S.liveSnapshot=meta?{rows,meta}:null;if(S.liveSnapshot&&M.ready&&!S.liveMeta?.live)applyPositions(rows,{...meta,live:false});if(current==="gestor")renderGestor()});
+ sub("live",s=>{let meta=null;const rows=[];for(const d of s.docs){if(d.id==="meta")meta=d.data();else rows.push(...(d.data().rows||[]))}S.liveSnapshot=meta?{rows,meta}:null;if(S.liveSnapshot&&!S.liveMeta?.live)applyPositions(rows,{...meta,live:false});if(current==="gestor")renderGestor()});
  sub("overrides",s=>mapColl(S.overrides,s));sub("companies",s=>mapColl(S.companies,s));sub("lineEdits",s=>mapColl(S.lineEdits,s));
  sub("posts",s=>mapColl(S.posts,s));sub("likes",s=>mapColl(S.likes,s));sub("comments",s=>mapColl(S.comments,s));sub("profiles",s=>mapColl(S.profiles,s));
  if(user){try{S.uid=await user.id()}catch{}try{S.isAdmin=!!(await user.canEdit())}catch{}try{S.canWrite=await user.can("data.write")}catch{}}
@@ -479,4 +479,6 @@ async function start(){go(location.hash.slice(1)||"inicio",true);
  if(S.uid)sub(`data/users/${S.uid}/state`,s=>{S.favs=s.exists?[...(s.data().favs||[])]:[]},true);
  if(["admin","gestor"].includes(location.hash.slice(1)))go(location.hash.slice(1),true);}
 start();
+/* já prepara o mapa e as posições em segundo plano, para abrir na hora */
+setTimeout(()=>{try{drawMap(true)}catch(e){console.warn(e)}startLive()},300);
 }
