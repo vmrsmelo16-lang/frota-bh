@@ -127,7 +127,9 @@ function showLine(code){const l=S.lines.find(x=>String(x.code)===String(code));i
 /* ================= MAPA (MapLibre, mapa real + satélite, ônibus ao vivo) ================= */
 function rebuildStops(){const n=S.stopsMeta?.chunks||0,all=[];for(let i=0;i<n;i++)for(const p of S.stopChunks["c"+i]||[])all.push(p);S.stops=all;mapData()}
 const CONS_COLORS={"Consórcio Pampulha":"#1f6fd6","Consórcio BH Leste":"#f08a24","Consórcio Dez":"#239a52","Consórcio Dom Pedro II":"#8a4fd1"};
-const OUT_COLOR="#d62828",SEL_COLOR="#ffb703";
+const OUT_COLOR="#d62828",SEL_COLOR="#ffb703",SEMCOM_COLOR="#9aa1a9";
+/* sem comunicação: último registro do GPS mais de 10 min antes da leitura */
+const semComMin=b=>{const cap=S.liveMeta?.capturedAt?new Date(S.liveMeta.capturedAt).getTime():Date.now(),t=new Date(b.hr).getTime();return isNaN(t)?0:(cap-t)/60000};const semCom=b=>semComMin(b)>10;
 const M={map:null,ready:false,sel:null,selStop:null,popup:null,sat:false,anim:{from:new Map(),to:new Map(),t0:0,dur:20000},timer:0};
 function busGlyph(g,x,y,s,c,dg=-1,sel=false){const L=s*3.2,W=s*1.25,r=W*.3;g.save();g.translate(x,y);
  g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.roundRect(-W/2+1,-L/2+1.5,W,L,r);g.fill();
@@ -138,7 +140,7 @@ function busGlyph(g,x,y,s,c,dg=-1,sel=false){const L=s*3.2,W=s*1.25,r=W*.3;g.sav
 function stopGlyph(g,x,y,s){const r=s*.35;g.fillStyle="#1f3a5f";g.beginPath();g.roundRect(x-s,y-s,s*2,s*2,r);g.fill();g.fillStyle="#e8f1fb";g.beginPath();g.roundRect(x-s*.72,y-s*.72,s*1.44,s*1.44,r*.7);g.fill();
  g.fillStyle="#1f3a5f";g.fillRect(x-s*.42,y-s*.5,s*.84,s*.78);g.fillStyle="#e8f1fb";g.fillRect(x-s*.3,y-s*.38,s*.6,s*.28);g.fillStyle="#1f3a5f";g.fillRect(x-s*.36,y+s*.28,s*.18,s*.16);g.fillRect(x+s*.18,y+s*.28,s*.18,s*.16)}
 function icon(draw,w,h){const c=document.createElement("canvas"),k=4;c.width=w*k;c.height=h*k;const g=c.getContext("2d");g.scale(k,k);draw(g);return{width:c.width,height:c.height,data:new Uint8Array(g.getImageData(0,0,c.width,c.height).data.buffer)}}
-const busColor=b=>{if(b.prefix===M.sel)return SEL_COLOR;const v=S.byPrefix.get(String(b.prefix));return(!v||v.status==="out")?OUT_COLOR:CONS_COLORS[v.consortium]||"#55606e"};
+const busColor=b=>{if(b.prefix===M.sel)return SEL_COLOR;if(semCom(b))return SEMCOM_COLOR;const v=S.byPrefix.get(String(b.prefix));return(!v||v.status==="out")?OUT_COLOR:CONS_COLORS[v.consortium]||"#55606e"};
 const lineOfBus=b=>b.line||"";
 const baseCode=l=>String(l||"").split("-")[0];
 S.lineConv={};S.lineConvName={};
@@ -171,7 +173,7 @@ function initMap(){window.__M=M;if(M.map||!window.maplibregl)return;M.dark=local
  M.map.on("load",()=>{const m=M.map;if(!M.dark)colorize(m);
   m.addSource("sat",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19,attribution:"Imagens © Esri, Maxar, Earthstar Geographics"});
   const firstSymbol=m.getStyle().layers.find(l=>l.type==="symbol")?.id;m.addLayer({id:"sat",type:"raster",source:"sat",layout:{visibility:"none"}},firstSymbol);
-  for(const c of[...Object.values(CONS_COLORS),OUT_COLOR,SEL_COLOR,"#55606e"])m.addImage("bus"+c,icon(g=>busGlyph(g,10,17,4.2,c),20,32),{pixelRatio:4});
+  for(const c of[...Object.values(CONS_COLORS),OUT_COLOR,SEL_COLOR,SEMCOM_COLOR,"#55606e"])m.addImage("bus"+c,icon(g=>busGlyph(g,10,17,4.2,c),20,32),{pixelRatio:4});
   m.addImage("stop",icon(g=>stopGlyph(g,9,9,8),18,18),{pixelRatio:4});
   m.addSource("line",{type:"geojson",data:fc([])});m.addSource("stops",{type:"geojson",data:fc([])});m.addSource("buses",{type:"geojson",data:fc([])});
   m.addLayer({id:"line-casing",type:"line",source:"line",paint:{"line-color":M.dark?"#0b1727":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,6,16,12],"line-opacity":.95},layout:{"line-cap":"round","line-join":"round"}});m.addLayer({id:"line",type:"line",source:"line",paint:{"line-color":"#e5533d","line-width":["interpolate",["linear"],["zoom"],10,3,16,7],"line-opacity":.85},layout:{"line-cap":"round","line-join":"round"}});
@@ -194,7 +196,7 @@ function drawMap(){if(current!=="mapa")return;if(M.failed)return;try{initMap()}c
 /* ônibus: posição animada entre duas leituras */
 function busFeatures(now){const A=M.anim,k=Math.min(1,(now-A.t0)/A.dur),line=curLine(),show=$("#mapBuses").checked,out=[];if(!show)return out;
  for(const[p,b]of A.to){if(line&&lineOfBus(b)!==String(line.code))continue;const a=A.from.get(p);let lat=b.lat,lon=b.lon;if(a&&(a.lat!==b.lat||a.lon!==b.lon)&&Math.abs(a.lat-b.lat)<.02){lat=a.lat+(b.lat-a.lat)*k;lon=a.lon+(b.lon-a.lon)*k}
-  out.push({type:"Feature",geometry:{type:"Point",coordinates:[lon,lat]},properties:{prefix:b.prefix,color:busColor(b),dg:b.dg>=0?b.dg:0,moving:b.vel>0,label:b.prefix+(b.line?" · "+b.line:"")}})}return out}
+  out.push({type:"Feature",geometry:{type:"Point",coordinates:[lon,lat]},properties:{prefix:b.prefix,color:busColor(b),dg:b.dg>=0?b.dg:0,moving:b.vel>0&&!semCom(b),label:b.prefix+(b.line?" · "+b.line:"")}})}return out}
 let lastPaint=0;function renderBusLayer(){if(!M.ready)return;const now=performance.now();M.map.getSource("buses").setData(fc(busFeatures(now)));lastPaint=now;if(M.sel&&M.popup?.isOpen?.()){const b=M.anim.to.get(M.sel);const f=busFeatures(now).find(x=>x.properties.prefix===M.sel);if(f)M.popup.setLngLat(f.geometry.coordinates)}}
 function animLoop(t){if(current==="mapa"&&M.ready&&t-lastPaint>90&&t-M.anim.t0<M.anim.dur+200)renderBusLayer();requestAnimationFrame(animLoop)}requestAnimationFrame(animLoop);
 function applyPositions(rows,meta){const to=new Map();for(const r of rows){const b={prefix:String(r[0]),lat:r[1],lon:r[2],vel:r[3],nl:r[4],line:r[5]||S.lineConv?.[r[4]]||"",hr:r[6],sv:r[7],dg:r[8]??-1};to.set(b.prefix,b)}
@@ -213,7 +215,7 @@ async function pollLive(){const cfg=window.FROTA_CONFIG||{};if(!cfg.url)return f
  for(const i of order){try{const j=await LIVE_SOURCES[i](cfg);if(!j.rows?.length)throw new Error("sem dados");M.liveSrc=i;applyPositions(j.rows,{capturedAt:j.capturedAt,count:j.count,live:true});return true}catch(e){console.warn("ao vivo indisponível (fonte "+i+")",e)}}
  return false}
 async function startLive(){if(M.timer)return;if(S.liveSnapshot&&!S.live.length)applyPositions(S.liveSnapshot.rows,{...S.liveSnapshot.meta,live:false});await pollLive();M.timer=setInterval(()=>{if(!document.hidden)pollLive()},20000)}
-function busPopupHTML(b){const v=veh(b.prefix);return `<div class="pop-pre">${esc(b.prefix)}</div><div class="pop-row"><span>Linha</span><b>${(()=>{const c=S.lineConvName[b.nl];return c?esc(c.linha)+"<br><small style=\"font-weight:500\">"+esc(c.nome)+"</small>":b.line?esc(b.line):b.nl?"cód. "+esc(b.nl):"—"})()}</b></div><div class="pop-row"><span>Bairro</span><b>${esc(bairroTxt(b.lon,b.lat))}</b></div><div class="pop-row"><span>Velocidade</span><b>${esc(b.vel)} km/h</b></div><div class="pop-row"><span>Situação</span><b>${v?v.status==="out"?'<span style="color:#d62828">Desativado</span>':"Em operação":'<span style="color:#d62828">Fora do cadastro</span>'}</b></div><div class="pop-row"><span>Registro</span><b>${esc(fmtDT(b.hr))}</b></div>${v?`<div class="pop-sub">${esc(v.carroceria)} · ${esc(v.consortium)}</div>`:""}<button class="button button-primary" data-vehicle="${esc(b.prefix)}" style="width:100%;margin-top:6px;min-height:36px">Abrir ficha</button>`}
+function busPopupHTML(b){const v=veh(b.prefix);return `<div class="pop-pre">${esc(b.prefix)}</div><div class="pop-row"><span>Linha</span><b>${(()=>{const c=S.lineConvName[b.nl];return c?esc(c.linha)+"<br><small style=\"font-weight:500\">"+esc(c.nome)+"</small>":b.line?esc(b.line):b.nl?"cód. "+esc(b.nl):"—"})()}</b></div><div class="pop-row"><span>Bairro</span><b>${esc(bairroTxt(b.lon,b.lat))}</b></div><div class="pop-row"><span>Velocidade</span><b>${esc(b.vel)} km/h</b></div><div class="pop-row"><span>Situação</span><b>${v?v.status==="out"?'<span style="color:#d62828">Desativado</span>':"Em operação":'<span style="color:#d62828">Fora do cadastro</span>'}</b></div><div class="pop-row"><span>Registro</span><b>${esc(fmtDT(b.hr))}</b></div>${semCom(b)?`<div class="pop-row"><span>GPS</span><b style="color:#6b7480">Sem comunicação há ${Math.round(semComMin(b))} min</b></div>`:""}${v?`<div class="pop-sub">${esc(v.carroceria)} · ${esc(v.consortium)}</div>`:""}<button class="button button-primary" data-vehicle="${esc(b.prefix)}" style="width:100%;margin-top:6px;min-height:36px">Abrir ficha</button>`}
 function selectBus(prefix,fly=true,tries=0){const b=S.liveBy.get(String(prefix));if(!b){if((!S.liveBy.size||!M.ready)&&tries<20){if(!M.map&&tries===0)go("mapa");setTimeout(()=>selectBus(prefix,fly,tries+1),500);return}toast("O ônibus "+prefix+" não aparece na leitura de posições agora (pode estar recolhido na garagem).");return}if(!M.map){go("mapa");setTimeout(()=>selectBus(prefix,fly),800);return}M.sel=b.prefix;M.popup?.remove();
  M.popup=new maplibregl.Popup({offset:18,maxWidth:"280px"}).setLngLat([b.lon,b.lat]).setHTML(busPopupHTML(b)).addTo(M.map);M.popup.on("close",()=>{if(M.sel===b.prefix){M.sel=null;renderBusLayer()}});if(fly)M.map.flyTo({center:[b.lon,b.lat],zoom:Math.max(M.map.getZoom(),16)});renderBusLayer()}
 function showStop(coord,codes){M.popup?.remove();const ls=codes.map(c=>S.lines.find(l=>String(l.code)===String(c))||{code:c,name:""});
