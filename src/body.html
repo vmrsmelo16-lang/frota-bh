@@ -19,7 +19,7 @@
     </nav>
     <div id="adminNav" class="hidden">
       <div class="workspace-label secondary-label">Administração</div>
-      <nav class="main-nav"><button class="nav-item" data-page="admin"><span class="nav-icon">⌘</span> Painel administrativo</button></nav>
+      <nav class="main-nav"><button class="nav-item" data-page="gestor"><span class="nav-icon">◉</span> Portal do gestor</button><button class="nav-item" data-page="admin"><span class="nav-icon">⌘</span> Painel administrativo</button></nav>
     </div>
     <div class="sidebar-bottom">
       <div class="source-card"><span class="source-dot"></span><div><strong id="srcTitle">Base oficial PBH</strong><small id="srcNote">Carregando…</small></div></div>
@@ -138,6 +138,18 @@
     </section>
 
     <!-- ADMIN -->
+    <!-- GESTOR -->
+    <section class="page" id="page-gestor">
+      <div class="page-heading"><div><div class="eyebrow">Gestão</div><h1>Portal do gestor</h1><p>Operação da frota em tempo real, com dados da PBH.</p></div><div><button class="button button-outline" id="gExport">Baixar planilha (CSV)</button></div></div>
+      <div class="panel" id="gOnline" style="padding:12px 16px;margin-bottom:12px"></div><div class="banner" id="gNote"></div>
+      <div class="stats-grid" id="gKpis"></div>
+      <div class="g-grid">
+        <div class="panel"><div class="panel-heading"><div><h2>Por consórcio</h2><p>Ônibus na leitura atual</p></div></div><div id="gCons"></div></div>
+        <div class="panel"><div class="panel-heading"><div><h2>Alertas</h2><p>Pontos de atenção agora</p></div></div><div id="gAlerts"></div></div>
+      </div>
+      <div class="panel page-section"><div class="panel-heading"><div><h2>Linhas em operação</h2><p>Ônibus por linha, rodando e parados</p></div><input id="gLineFilter" type="search" placeholder="Filtrar linha" style="max-width:220px"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Linha</th><th>Nome</th><th>Ônibus</th><th>Rodando</th><th>Parados</th><th>Vel. média</th><th></th></tr></thead><tbody id="gLines"></tbody></table></div></div>
+    </section>
+
     <section class="page" id="page-admin">
       <div class="page-heading"><div><div class="eyebrow">Administração</div><h1>Painel administrativo</h1><p>Mantenha o portal atualizado sem mexer no código.</p></div></div>
       <div class="tabs" id="adminTabs"></div>
