@@ -33,6 +33,7 @@
       <div class="breadcrumb"><span>Frota BH</span><i>/</i><strong id="crumb">Início</strong></div>
       <div class="top-actions"><button class="user-chip" data-page="perfil"><span class="avatar small" id="topAvatar">?</span><span id="topName">Entrar</span></button></div>
     </header>
+    <div id="alertBar" class="alert-bar hidden" aria-live="polite"></div>
 
     <!-- INÍCIO -->
     <section class="page" id="page-inicio">
@@ -141,7 +142,16 @@
     <!-- GESTOR -->
     <section class="page" id="page-gestor">
       <div class="page-heading"><div><div class="eyebrow">Gestão</div><h1>Portal do gestor</h1><p>Operação da frota em tempo real, com dados da PBH.</p></div><div><button class="button button-outline" id="gExport">Baixar planilha (CSV)</button></div></div>
-      <div class="panel" id="gOnline" style="padding:12px 16px;margin-bottom:12px"></div><div class="banner" id="gNote"></div>
+      <div class="panel" id="gOnline" style="padding:12px 16px;margin-bottom:12px"></div><div class="panel" id="gAvisos" style="margin-bottom:14px"><div class="panel-heading"><div><h2>📢 Avisos aos passageiros</h2><p>O aviso aparece na hora, para todos, no topo do site e nos pontos das linhas afetadas.</p></div></div>
+<form id="gAvisoForm" class="aviso-form"><label>Tipo<select name="aType"><option value="greve">🛑 Greve / paralisação</option><option value="interrompida">⛔ Linha ou estação interrompida</option><option value="atraso" selected>⏱️ Atrasos</option><option value="desvio">↪️ Desvio de itinerário</option><option value="info">ℹ️ Informativo</option></select></label>
+<label>Título<input name="aTitle" maxlength="120" placeholder="Ex.: Greve dos rodoviários"></label>
+<label>Linhas afetadas<input name="aLines" placeholder="Ex.: 2101, 4106, S85 (vazio = todas)"></label>
+<label>Estação ou local<input name="aPlace" maxlength="120" placeholder="Ex.: Estação Vilarinho"></label>
+<label class="full">Mensagem<textarea name="aMsg" maxlength="600" rows="2" placeholder="O que está acontecendo e o que o passageiro deve fazer"></textarea></label>
+<label>Início<input name="aStart" type="datetime-local"></label><label>Previsão de normalizar (opcional)<input name="aEnd" type="datetime-local"></label>
+<div class="full"><button class="button button-primary">Publicar aviso</button></div></form>
+<h3 style="margin:16px 0 6px">Detectados agora pelo GPS ao vivo</h3><div id="gAvisoAuto"></div>
+<h3 style="margin:16px 0 6px">Avisos publicados</h3><div id="gAvisoList"></div></div><div class="banner" id="gNote"></div>
       <div class="stats-grid" id="gKpis"></div>
       <div class="g-grid">
         <div class="panel"><div class="panel-heading"><div><h2>Por consórcio</h2><p>Ônibus na leitura atual</p></div></div><div id="gCons"></div></div>
