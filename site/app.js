@@ -191,6 +191,12 @@ function estacaoHTML(e){const lines=estLines(e),near=S.live.filter(b=>!semCom(b)
  <div class="pop-row"><span>Ônibus na estação agora</span><b>${S.liveMeta?.live?near.length:"—"}</b></div>${lines.length?`<div class="pop-sub" style="margin:6px 0 4px">${lines.length} linhas param aqui ou nos pontos ao lado</div><div class="pop-lines" style="max-height:150px">${lines.map(c=>{const l=S.lines.find(x=>String(x.code)===c);return`<button class="pop-line" data-line="${esc(c)}"><b>${esc(c)}</b> <span>${esc(l?lineName(l):"")}</span></button>`}).join("")}</div>`:""}`}
 window.__F={BAIRROS,ESTACOES,get showEstacao(){return showEstacao},get bairroTxt(){return bairroTxt}};
 function showEstacao(i){const e=ESTACOES.list[i];if(!e||!M.map)return;M.popup?.remove();M.stopPop=null;M.sel=null;M.popup=new maplibregl.Popup({offset:14,maxWidth:"340px"}).setLngLat([e.lon,e.lat]).setHTML(estacaoHTML(e)).addTo(M.map)}
+/* edificações e casas da rua: contorno e preenchimento visíveis a partir do zoom 14 (dados OSM do mapa-base) */
+function addBuildingDetail(m){const bl=m.getStyle().layers.find(l=>l["source-layer"]==="building");if(!bl)return;const src=bl.source;
+ const before=m.getStyle().layers.find(l=>/^(road|bridge|tunnel|highway)/.test(l.id)||l["source-layer"]==="transportation")?.id;
+ const add=spec=>{try{m.addLayer(spec,before)}catch(e){console.warn("edificações:",e)}};
+ add({id:"bldg-fill",type:"fill",source:src,"source-layer":"building",minzoom:14,paint:{"fill-color":"#e8cba2","fill-opacity":["interpolate",["linear"],["zoom"],14,.6,16,.95]}});
+ add({id:"bldg-line",type:"line",source:src,"source-layer":"building",minzoom:15,paint:{"line-color":"#8a6236","line-width":["interpolate",["linear"],["zoom"],15,.4,18,1.4],"line-opacity":.85}});}
 /* deixa o mapa base mais colorido */
 function colorize(m){const set=(re,prop,val)=>{for(const l of m.getStyle().layers){if(re.test(l.id)){try{m.setPaintProperty(l.id,prop,val)}catch{}}}};
  set(/^background$/,"background-color","#f4efe6");
@@ -217,7 +223,7 @@ function initMap(){window.__M=M;window.__S=S;if(M.map||!window.maplibregl)return
  const usarReserva=()=>{if(M.reserva||M.ready)return;M.reserva=true;console.warn("mapa principal não carregou; usando mapa reserva");M.map.setStyle(RESERVA)};
  M.map.once("styledata",()=>{M.styleOk=true});M.map.on("error",e=>{if(!M.ready&&!M.styleOk)usarReserva()});setTimeout(()=>{if(!M.ready&&!M.styleOk)usarReserva()},12000);
  M.map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");M.map.addControl((M.geo=new maplibregl.GeolocateControl({trackUserLocation:true,showAccuracyCircle:true,positionOptions:{enableHighAccuracy:true},fitBoundsOptions:{maxZoom:16}})),"top-right");M.geo.on("error",e=>toast(e.code===1?"Permita o acesso à localização no navegador para ver onde você está.":"Não foi possível obter sua localização."));M.geo.on("geolocate",p=>{M.me=[p.coords.longitude,p.coords.latitude];nearMe()});M.map.addControl(new maplibregl.ScaleControl(),"bottom-left");
- M.map.once("style.load",()=>{const m=M.map;if(M.dark){if(!M.reserva)colorizeDark(m)}else colorize(m);
+ M.map.once("style.load",()=>{const m=M.map;if(M.dark){if(!M.reserva)colorizeDark(m)}else colorize(m);addBuildingDetail(m);
   m.addSource("sat",{type:"raster",tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],tileSize:256,maxzoom:19,attribution:"Imagens © Esri, Maxar, Earthstar Geographics"});
   const firstSymbol=m.getStyle().layers.find(l=>l.type==="symbol")?.id;m.addLayer({id:"sat",type:"raster",source:"sat",layout:{visibility:"none"}},firstSymbol);
   for(const c of[...Object.values(CONS_COLORS),OUT_COLOR,SEL_COLOR,SEMCOM_COLOR,GAR_COLOR,SEM24_COLOR,"#55606e"])m.addImage("bus"+c,icon(g=>busGlyph(g,10,17,4.2,c),20,32),{pixelRatio:4});
