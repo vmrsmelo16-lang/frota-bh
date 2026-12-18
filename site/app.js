@@ -167,18 +167,19 @@ function colorize(m){const set=(re,prop,val)=>{for(const l of m.getStyle().layer
  for(const l of m.getStyle().layers){if(l.type==="fill-extrusion"){try{m.setPaintProperty(l.id,"fill-extrusion-color",["interpolate",["linear"],["coalesce",["get","render_height"],0],0,"#f3d9b1",20,"#f0a868",60,"#d9795b",120,"#a85d8a"]);m.setPaintProperty(l.id,"fill-extrusion-opacity",.85)}catch{}}
   if(l.type==="fill"&&/building/.test(l.id)){try{m.setPaintProperty(l.id,"fill-color","#efcfa5")}catch{}}}}
 /* modo escuro com mais contraste (azul-noite, ruas visíveis) */
-function colorizeDark(m){const L=m.getStyle().layers,set=(re,prop,val)=>{for(const l of L){if(re.test(l.id)){try{m.setPaintProperty(l.id,prop,val)}catch{}}}};
- set(/^background$/,"background-color","#0f1828");set(/^landuse_residential$/,"fill-color","#142036");
- set(/^water$/,"fill-color","#123a5c");set(/^waterway$/,"line-color","#1d5a8a");set(/^landuse_park$|^landcover_wood$/,"fill-color","#15392a");
- set(/^building$/,"fill-color","#1b2840");set(/^building$/,"fill-outline-color","#26385a");
- set(/^highway_minor$/,"line-color","#2b3b55");set(/^highway_path$/,"line-color","#26344b");
- set(/^highway_major_casing$/,"line-color","#3a4f72");set(/^highway_major_inner$/,"line-color","#56709a");set(/^highway_major_subtle$/,"line-color","#3e5578");
- set(/^highway_motorway_casing$/,"line-color","#8a5a1e");set(/^highway_motorway_inner$/,"line-color","#d08a32");set(/^highway_motorway_subtle$/,"line-color","#8a5a1e");
- set(/^railway/,"line-color","#3c4a60");
- for(const l of L)if(l.type==="symbol"&&!/^(buses|bus-labels|stops|bairros-label)$/.test(l.id)){try{m.setPaintProperty(l.id,"text-color","#b9c6da");m.setPaintProperty(l.id,"text-halo-color","#0b1220")}catch{}}}
+/* modo escuro: pinta o mesmo mapa do modo claro (que sempre carrega) com cores escuras */
+const OWN_LAYERS=/^(sat|line|line-casing|stops|buses|bus-labels|bus-dots|bus-sel|parked|parked-dots|congest|congest-halo|congest-label|bairros.*)$/;
+function colorizeDark(m){const sp=(id,k,v)=>{try{m.setPaintProperty(id,k,v)}catch{}};
+ for(const l of m.getStyle().layers){const id=l.id;if(OWN_LAYERS.test(id))continue;
+  if(l.type==="background")sp(id,"background-color","#0f1828");
+  else if(l.type==="fill"){if(/water/.test(id))sp(id,"fill-color","#123a5c");else if(/park|wood|grass|forest|landcover|scrub|cemetery/.test(id))sp(id,"fill-color","#15392a");else if(/building/.test(id)){sp(id,"fill-color","#1b2840");sp(id,"fill-outline-color","#2a3d5e")}else if(/aeroway|pier|road|bridge|tunnel/.test(id))sp(id,"fill-color","#22324c");else sp(id,"fill-color","#142036");sp(id,"fill-pattern",undefined)}
+  else if(l.type==="fill-extrusion"){sp(id,"fill-extrusion-color","#1e2c45");sp(id,"fill-extrusion-opacity",.8)}
+  else if(l.type==="line"){let c="#2b3b55";if(/water|river|stream|canal/.test(id))c="#1d5a8a";else if(/casing|outline/.test(id))c=/motorway/.test(id)?"#7a4e18":"#0b1220";else if(/motorway/.test(id))c="#d08a32";else if(/trunk|primary|major/.test(id))c="#6b88b5";else if(/secondary|tertiary/.test(id))c="#4a6488";else if(/rail|transit/.test(id))c="#3c4a60";else if(/boundary|admin/.test(id))c="#4a5a75";else if(/path|track|footway|cycle/.test(id))c="#26344b";sp(id,"line-color",c)}
+  else if(l.type==="symbol"){sp(id,"text-color","#c4d0e2");sp(id,"text-halo-color","#0b1220");sp(id,"icon-opacity",.7)}
+  else if(l.type==="raster")sp(id,"raster-brightness-max",.45)}}
 function initMap(){window.__M=M;window.__S=S;if(M.map||!window.maplibregl)return;M.dark=localStorage.getItem("mapaTema")!=="claro";{const b=$("#mapTema");if(b){b.textContent=M.dark?"☀️ Claro":"🌙 Escuro";b.setAttribute("aria-pressed",M.dark)}}$("#map").classList.toggle("map-dark",M.dark);
- M.map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/"+(M.dark?"dark":"bright"),center:[-43.94,-19.92],zoom:12,minZoom:3,maxZoom:19,attributionControl:{compact:true}});
- const RESERVA={version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",sources:{base:{type:"raster",tiles:["a","b","c","d"].map(s=>`https://${s}.basemaps.cartocdn.com/${M.dark?"dark_all":"rastertiles/voyager"}/{z}/{x}/{y}@2x.png`),tileSize:256,maxzoom:20,attribution:"© OpenStreetMap © CARTO"}},layers:[{id:"bg",type:"background",paint:{"background-color":M.dark?"#0e1420":"#f4efe6"}},{id:"base",type:"raster",source:"base"}]};
+ M.map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/bright",center:[-43.94,-19.92],zoom:12,minZoom:3,maxZoom:19,attributionControl:{compact:true}});
+ const RESERVA={version:8,glyphs:"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",sources:{base:{type:"raster",tiles:["a","b","c","d"].map(s=>`https://${s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png`),tileSize:256,maxzoom:20,attribution:"© OpenStreetMap © CARTO"}},layers:[{id:"bg",type:"background",paint:{"background-color":M.dark?"#0e1420":"#f4efe6"}},{id:"base",type:"raster",source:"base",paint:M.dark?{"raster-brightness-max":.4,"raster-saturation":-.4}:{}}]};
  const usarReserva=()=>{if(M.reserva||M.ready)return;M.reserva=true;console.warn("mapa principal não carregou; usando mapa reserva");M.map.setStyle(RESERVA)};
  M.map.once("styledata",()=>{M.styleOk=true});M.map.on("error",e=>{if(!M.ready&&!M.styleOk)usarReserva()});setTimeout(()=>{if(!M.ready&&!M.styleOk)usarReserva()},12000);
  M.map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");M.map.addControl((M.geo=new maplibregl.GeolocateControl({trackUserLocation:true,showAccuracyCircle:true,positionOptions:{enableHighAccuracy:true},fitBoundsOptions:{maxZoom:16}})),"top-right");M.geo.on("error",e=>toast(e.code===1?"Permita o acesso à localização no navegador para ver onde você está.":"Não foi possível obter sua localização."));M.geo.on("geolocate",p=>{M.me=[p.coords.longitude,p.coords.latitude];nearMe()});M.map.addControl(new maplibregl.ScaleControl(),"bottom-left");
