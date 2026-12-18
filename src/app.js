@@ -117,10 +117,20 @@ const lineOperator=l=>S.lineEdits[l.code]?.operator||l.operator||"";
 function renderLines(){const q=$("#lineSearch").value.trim().toLowerCase();const ls=S.lines.filter(l=>!q||(l.code+" "+lineName(l)).toLowerCase().includes(q));
  $("#lineEmpty").classList.toggle("hidden",!!S.linesMeta);$("#lineCount").textContent=S.linesMeta?`${fmtN(ls.length)} linhas`:"";
  $("#lineGrid").innerHTML=ls.slice(0,300).map(l=>`<button class="line-card" data-line="${esc(l.code)}" style="text-align:left;border:1px solid var(--line)"><div class="line-number">${esc(l.code)}</div><div><strong>${esc(lineName(l))||'<span class="na">Nome indisponível</span>'}</strong><small>${esc([l.type&&(l.type==="MOVE"?"MOVE":"Convencional"),lineOperator(l),l.km?l.km.toLocaleString("pt-BR")+" km":""].filter(Boolean).join(" · "))||"Detalhes indisponíveis"}</small></div><span class="line-arrow">→</span></button>`).join("")+(ls.length>300?`<p class="muted">Mostrando 300 de ${fmtN(ls.length)}. Refine a busca.</p>`:"")}
-function showLine(code){const l=S.lines.find(x=>String(x.code)===String(code));if(!l)return;const vs=S.vehicles.filter(v=>S.overrides[v.prefix]?.line&&S.overrides[v.prefix].line.split(/[,;\s]+/).includes(String(code)));
+/* do ponto pesquisado, mostra a linha no mapa e destaca o ônibus mais próximo do ponto (previsão ou, se não houver, o mais perto em linha reta) */
+function focusNearestBus(code,stopCoord,tries=0){if(!M.ready||!M.map){if(tries<40)setTimeout(()=>focusNearestBus(code,stopCoord,tries+1),300);return}
+ $("#mapLine").value=code;mapData();fitLine(code);
+ const eta=etaStop(stopCoord,code);let b=eta?.[0]?S.liveBy.get(eta[0].prefix):null;
+ if(!b){let bd=1e9;for(const x of S.live){if(lineOfBus(x)!==String(code)||semCom(x))continue;const d=distM([stopCoord[1],stopCoord[0]],[x.lat,x.lon]);if(d<bd){bd=d;b=x}}}
+ if(!b){toast("Nenhum ônibus da linha "+code+" na leitura atual.");return}
+ selectBus(b.prefix,false);
+ M.map.fitBounds([[Math.min(stopCoord[0],b.lon),Math.min(stopCoord[1],b.lat)],[Math.max(stopCoord[0],b.lon),Math.max(stopCoord[1],b.lat)]],{padding:90,maxZoom:17});}
+/* estação de origem da sublinha (nome da PBH, ex.: "ESTACAO SAO GABRIEL") com coordenadas, se houver; senão a origem é o 1º ponto da sublinha (campo "at") */
+const stationOf=o=>{if(!o)return null;const k=N(String(o).replace(/^ESTA[CÇ][AÃ]O\s+/i,""));return ESTACOES.list.find(e=>N(e.nome)===k)||null};
+function showLine(code,stopCoord){const l=S.lines.find(x=>String(x.code)===String(code));if(!l)return;const vs=S.vehicles.filter(v=>S.overrides[v.prefix]?.line&&S.overrides[v.prefix].line.split(/[,;\s]+/).includes(String(code)));
  openModal(`<div class="modal-eyebrow">Linha</div><h2>${esc(l.code)} · ${esc(lineName(l))||"Nome indisponível"}</h2>${(()=>{const al=[...alertsForLine(l.code),...autoAlerts().filter(x=>x.lines?.includes(String(l.code)))];return al.length?`<div class="pop-alerts" style="max-width:none;margin:10px 0">${al.map(x=>alertCard(x,false)).join("")}</div>`:""})()}<div class="detail-grid"><div class="detail-item"><small>Sistema</small><strong>${l.type?esc(l.type==="MOVE"?"MOVE":"Convencional"):NA}</strong></div><div class="detail-item"><small>Extensão do itinerário</small><strong>${l.km?esc(l.km.toLocaleString("pt-BR"))+" km":NA}</strong></div><div class="detail-item"><small>Empresa / consórcio</small><strong>${lineOperator(l)?esc(lineOperator(l)):NA}</strong></div><div class="detail-item"><small>Pontos atendidos</small><strong>${l.stops?.length?fmtN(l.stops.length):NA}</strong></div></div>
- <h3 style="margin:16px 0 6px">Sublinhas e origens</h3>${l.subs?.length?`<div class="line-detail-steps">${l.subs.map(x=>`<div><b>${esc(x.name)}</b>${x.origin?" · saída: "+esc(x.origin):""} · ${fmtN(x.n)} pontos</div>`).join("")}</div>`:`<p class="muted">Indisponível na fonte.</p>`}
- ${l.geo?.length||l.stops?.length?`<p style="margin-top:12px"><button class="button button-primary" data-mapline="${esc(l.code)}">Ver trajeto e pontos no mapa</button></p>`:`<p class="muted">Trajeto indisponível na fonte.</p>`}
+ <h3 style="margin:16px 0 6px">Sublinhas e origens</h3>${l.subs?.length?`<div class="line-detail-steps">${l.subs.map(x=>{const st=stationOf(x.origin),c=st?[st.lon,st.lat]:x.at?[x.at[1],x.at[0]]:null;return `<div><b>${esc(x.name)}</b>${x.origin?" · saída: "+esc(x.origin):""} · ${fmtN(x.n)} pontos${c?` <button class="map-btn" data-mapline="${esc(l.code)}" data-stopc="${c.join(",")}">Ver ônibus mais próximo</button>`:""}</div>`}).join("")}</div>`:`<p class="muted">Indisponível na fonte.</p>`}
+ ${l.geo?.length||l.stops?.length?`<p style="margin-top:12px"><button class="button button-primary" data-mapline="${esc(l.code)}"${stopCoord?` data-stopc="${stopCoord.join(",")}"`:""}>${stopCoord?"Ver no mapa o ônibus mais próximo do ponto":"Ver trajeto e pontos no mapa"}</button></p>`:`<p class="muted">Trajeto indisponível na fonte.</p>`}
  <h3 style="margin:16px 0 6px">Veículos relacionados</h3>${vs.length?vs.map(v=>`<button class="chip" data-vehicle="${esc(v.prefix)}" style="border:0;margin:2px">${esc(v.prefix)}</button>`).join(""):`<p class="muted">A fonte oficial não relaciona veículos a linhas. A administração pode informar a linha na ficha de cada veículo.</p>`}
  <p class="muted" style="font-size:12px;margin-top:14px">Fonte: ${esc(S.linesMeta?.source||"PBH Dados Abertos")}, importado em ${esc(fmtDate(S.linesMeta?.importedAt))}.</p>`)}
 
@@ -487,8 +497,8 @@ function buildLines(pontosText,itinText){const P=parseCSV(pontosText),hp=P[0].ma
  if(cC<0||cG<0)throw new Error("O primeiro arquivo deve ser o de pontos de ônibus (colunas COD_LINHA e GEOMETRIA).");
  const L=new Map(),all=new Map();
  for(const r of P.slice(1)){const code=String(r[cC]||"").trim();if(!code)continue;let l=L.get(code);if(!l){l={code,name:String(r[cN]||"").trim(),subs:new Map(),stops:new Map(),geo:[],type:"",km:0};L.set(code,l)}
-  const sn=String(r[cS]||"").trim()||"Principal",so=String(r[cO]||"").trim();const sk=sn+"|"+so;l.subs.set(sk,{name:sn,origin:so,n:(l.subs.get(sk)?.n||0)+1});
-  const pt=parseWKT(r[cG])[0]?.[0];if(pt){const p=[+pt[0].toFixed(4),+pt[1].toFixed(4)],k=p.join();l.stops.set(k,p);const st=all.get(k)||[p[0],p[1],[]];if(!st[2].includes(code))st[2].push(code);all.set(k,st)}}
+  const sn=String(r[cS]||"").trim()||"Principal",so=String(r[cO]||"").trim();const sk=sn+"|"+so;const pt=parseWKT(r[cG])[0]?.[0];const prev=l.subs.get(sk);l.subs.set(sk,{name:sn,origin:so,n:(prev?.n||0)+1,at:prev?.at||(pt?[+pt[0].toFixed(5),+pt[1].toFixed(5)]:null)});
+  if(pt){const p=[+pt[0].toFixed(4),+pt[1].toFixed(4)],k=p.join();l.stops.set(k,p);const st=all.get(k)||[p[0],p[1],[]];if(!st[2].includes(code))st[2].push(code);all.set(k,st)}}
  if(itinText){const I=parseCSV(itinText),hi=I[0].map(N);const iC=findCol(hi,"CODIGOLINHA","CODLINHA"),iG=findCol(hi,"GEOMETRIA"),iT=findCol(hi,"TIPOTRANSPORTE"),iE=findCol(hi,"EXTENSAOTOTALITINERARIO","EXTENSAO");
   if(iC<0||iG<0)throw new Error("O segundo arquivo deve ser o de itinerário (colunas CODIGO_LINHA e GEOMETRIA).");
   for(const r of I.slice(1)){const code=String(r[iC]||"").trim();let l=L.get(code);if(!l){l={code,name:"",subs:new Map(),stops:new Map(),geo:[],type:"",km:0};L.set(code,l)}
@@ -549,12 +559,12 @@ document.addEventListener("click",e=>{const t=e.target;const c=(s)=>t.closest(s)
  if(x=c("[data-light]")){openLight(x.dataset.light);return}
  if(x=c("[data-delpost]")){delPost(x.dataset.delpost);return}
  if(x=c("[data-delcomment]")){delComment(x.dataset.delcomment);return}
- if(x=c("[data-line]")){showLine(x.dataset.line);return}
+ if(x=c("[data-line]")){showLine(x.dataset.line,x.closest(".pop-lines")&&M.stopPop?M.stopPop.coord:null);return}
  if(x=c("[data-setadmin]")){const[id,mk]=x.dataset.setadmin.split("|");const em=(S.accounts||[]).find(u=>u.id===id)?.email||"esta conta";if(!confirm((mk==="1"?"Dar acesso de gestor para ":"Remover o acesso de gestor de ")+em+"?"))return;claudeShim.sb.rpc("set_admin",{target:id,make:mk==="1"}).then(({error})=>{if(error)toast("Não foi possível: "+error.message);else{toast(mk==="1"?"Acesso de gestor concedido.":"Acesso de gestor removido.");loadAccounts()}});return}
  if(x=c("[data-gline]")){go("mapa");const go2=()=>{if(!M.ready)return setTimeout(go2,400);$("#mapLine").value=x.dataset.gline;mapData();fitLine(x.dataset.gline)};go2();return}
  if(x=c("[data-mapbus]")){$("#modal").classList.add("hidden");go("mapa");requestAnimationFrame(()=>selectBus(x.dataset.mapbus));return}
  if(c("#signOut")){claudeShim.sb.auth.signOut();return}
- if(x=c("[data-mapline]")){$("#modal").classList.add("hidden");go("mapa");$("#mapLine").value=x.dataset.mapline;fitLine(x.dataset.mapline);drawMap();return}
+ if(x=c("[data-mapline]")){$("#modal").classList.add("hidden");go("mapa");if(x.dataset.stopc){focusNearestBus(x.dataset.mapline,x.dataset.stopc.split(",").map(Number));return}$("#mapLine").value=x.dataset.mapline;fitLine(x.dataset.mapline);drawMap();return}
  if(x=c("[data-newpost]")){$("#modal").classList.add("hidden");go("comunidade");$("#newPostBtn").click();$("#postPrefix").value=x.dataset.newpost;$("#postPrefix").dispatchEvent(new Event("input"));return}
  if(x=c("[data-opfilter]")){const f=JSON.parse(x.dataset.opfilter);go("frota");$("#fleetSearch").value=f.q||"";$("#fCons").value=f.cons||"all";S.fleetShown=100;renderFleet();return}
  if(x=c("[data-tab]")){tab=x.dataset.tab;renderAdmin();return}
