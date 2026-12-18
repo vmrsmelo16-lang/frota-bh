@@ -117,12 +117,15 @@ const lineOperator=l=>S.lineEdits[l.code]?.operator||l.operator||"";
 function renderLines(){const q=$("#lineSearch").value.trim().toLowerCase();const ls=S.lines.filter(l=>!q||(l.code+" "+lineName(l)).toLowerCase().includes(q));
  $("#lineEmpty").classList.toggle("hidden",!!S.linesMeta);$("#lineCount").textContent=S.linesMeta?`${fmtN(ls.length)} linhas`:"";
  $("#lineGrid").innerHTML=ls.slice(0,300).map(l=>`<button class="line-card" data-line="${esc(l.code)}" style="text-align:left;border:1px solid var(--line)"><div class="line-number">${esc(l.code)}</div><div><strong>${esc(lineName(l))||'<span class="na">Nome indisponível</span>'}</strong><small>${esc([l.type&&(l.type==="MOVE"?"MOVE":"Convencional"),lineOperator(l),l.km?l.km.toLocaleString("pt-BR")+" km":""].filter(Boolean).join(" · "))||"Detalhes indisponíveis"}</small></div><span class="line-arrow">→</span></button>`).join("")+(ls.length>300?`<p class="muted">Mostrando 300 de ${fmtN(ls.length)}. Refine a busca.</p>`:"")}
+/* faixa com o ônibus mais próximo do ponto (aparece mesmo se o mapa não abrir) */
+function showNearBus(code,e){const el=$("#nearMe");if(!el)return;el.classList.remove("hidden");el.innerHTML=`<b>🚌 Ônibus mais próximo do ponto na linha ${esc(code)}:</b> <button class="map-btn" data-mapbus="${esc(e.prefix)}">${esc(e.prefix)}</button> · ${e.min<1?"chegando":"~"+e.min+" min"} (${fmtKm(e.m)})`}
 /* do ponto pesquisado, mostra a linha no mapa e destaca o ônibus mais próximo do ponto (previsão ou, se não houver, o mais perto em linha reta) */
-function focusNearestBus(code,stopCoord,tries=0){if(!M.ready||!M.map){if(tries<40)setTimeout(()=>focusNearestBus(code,stopCoord,tries+1),300);return}
+function focusNearestBus(code,stopCoord,tries=0){if(!M.ready||!M.map){if(tries<40)setTimeout(()=>focusNearestBus(code,stopCoord,tries+1),300);else{const e=etaStop(stopCoord,code)?.[0];toast("O mapa não abriu neste navegador.");if(e)showNearBus(code,e)}return}
  $("#mapLine").value=code;mapData();fitLine(code);
  const eta=etaStop(stopCoord,code);let b=eta?.[0]?S.liveBy.get(eta[0].prefix):null;
  if(!b){let bd=1e9;for(const x of S.live){if(lineOfBus(x)!==String(code)||semCom(x))continue;const d=distM([stopCoord[1],stopCoord[0]],[x.lat,x.lon]);if(d<bd){bd=d;b=x}}}
  if(!b){toast("Nenhum ônibus da linha "+code+" na leitura atual.");return}
+ if(eta?.[0])showNearBus(code,eta[0]);
  selectBus(b.prefix,false);
  M.map.fitBounds([[Math.min(stopCoord[0],b.lon),Math.min(stopCoord[1],b.lat)],[Math.max(stopCoord[0],b.lon),Math.max(stopCoord[1],b.lat)]],{padding:90,maxZoom:17});}
 /* estação de origem da sublinha (nome da PBH, ex.: "ESTACAO SAO GABRIEL") com coordenadas, se houver; senão a origem é o 1º ponto da sublinha (campo "at") */
