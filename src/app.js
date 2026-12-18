@@ -154,9 +154,33 @@ fetch("bairros.json").then(r=>r.ok?r.json():null).then(j=>{if(!j)return;BAIRROS.
 function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
 function bairroAt(lon,lat){for(const f of BAIRROS.list){const[b0,b1,b2,b3]=f.properties.bbox;if(lon<b0||lon>b2||lat<b1||lat>b3)continue;const polys=f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates;for(const p of polys)if(inRing(lon,lat,p[0])&&!p.slice(1).some(h=>inRing(lon,lat,h)))return f.properties.nome}return null}
 const bairroTxt=(lon,lat)=>BAIRROS.ready?(bairroAt(lon,lat)||"Fora de BH"):"—";
-function addBairrosLayer(){const m=M.map;if(!m||m.getSource("bairros")||!BAIRROS.ready)return;m.addSource("bairros",{type:"geojson",data:{type:"FeatureCollection",features:BAIRROS.list}});
- m.addLayer({id:"bairros-line",type:"line",source:"bairros",minzoom:11,paint:{"line-color":"#1f3a5f","line-opacity":0.35,"line-width":1.2,"line-dasharray":[3,2]}});
- m.addLayer({id:"bairros-label",type:"symbol",source:"bairros",minzoom:12.5,maxzoom:16,layout:{"text-field":["get","nome"],"text-size":12,"text-font":["Noto Sans Bold"],"text-transform":"uppercase","text-letter-spacing":0.05,"symbol-placement":"point"},paint:{"text-color":M.dark?"#ffd27a":"#1f3a5f","text-halo-color":M.dark?"#0b1727":"#fff","text-halo-width":1.6,"text-opacity":0.85}})}
+const BAIRRO_CORES=["#ffd6a5","#caffbf","#9bf6ff","#bdb2ff","#ffc6ff","#fdffb6","#a0c4ff","#ffadad"];
+function addBairrosLayer(){const m=M.map;if(!m||m.getSource("bairros")||!BAIRROS.ready)return;
+ const feats=BAIRROS.list.map((f,i)=>({...f,id:i,properties:{...f.properties,cor:BAIRRO_CORES[(+f.properties.codigo||i)%BAIRRO_CORES.length]}}));
+ m.addSource("bairros",{type:"geojson",data:{type:"FeatureCollection",features:feats}});const before=m.getLayer("line-casing")?"line-casing":undefined,vis=$("#mapBairros")?.checked===false?"none":"visible";
+ m.addLayer({id:"bairros-fill",type:"fill",source:"bairros",layout:{visibility:vis},paint:{"fill-color":["get","cor"],"fill-opacity":["interpolate",["linear"],["zoom"],10,.22,14,.14,16,.06]}},before);
+ m.addLayer({id:"bairros-line",type:"line",source:"bairros",layout:{visibility:vis},paint:{"line-color":"#5b4a8a","line-opacity":["interpolate",["linear"],["zoom"],10,.35,14,.6],"line-width":["interpolate",["linear"],["zoom"],10,.6,14,1.6,17,2.4]}},before);
+ m.addLayer({id:"bairros-label",type:"symbol",source:"bairros",minzoom:12,layout:{visibility:vis,"text-field":["get","nome"],"text-size":["interpolate",["linear"],["zoom"],12,10,15,13],"text-font":["Noto Sans Bold"],"text-transform":"uppercase","text-letter-spacing":0.04,"text-max-width":8},paint:{"text-color":"#4a3a7a","text-halo-color":"#fff","text-halo-width":1.8,"text-opacity":0.9}});
+ for(const id of["congest-halo","congest","congest-label","estacoes","estacoes-label"])if(m.getLayer(id))m.moveLayer(id)}
+/* estações de ônibus (PBH "Estação de ônibus") */
+const ESTACOES={list:[],ready:false};
+fetch("estacoes.json").then(r=>r.ok?r.json():null).then(j=>{if(!j)return;ESTACOES.list=j.estacoes||[];ESTACOES.ready=true;if(M.ready)addEstacoesLayer()}).catch(()=>{});
+const estCor=e=>/MOVE/.test(e.tipo)?"#0a8a5a":/METROPOLITANO/.test(e.tipo)?"#8a4fd1":"#1f5fbf";
+function addEstacoesLayer(){const m=M.map;if(!m||m.getSource("estacoes")||!ESTACOES.ready)return;const vis=$("#mapEstacoes")?.checked===false?"none":"visible";
+ m.addSource("estacoes",{type:"geojson",data:fc(ESTACOES.list.map((e,i)=>({type:"Feature",geometry:{type:"Point",coordinates:[e.lon,e.lat]},properties:{i,nome:e.nome,cor:estCor(e),alerta:estAlerts(e).length>0}})))});
+ m.addLayer({id:"estacoes",type:"circle",source:"estacoes",layout:{visibility:vis},paint:{"circle-color":["get","cor"],"circle-radius":["interpolate",["linear"],["zoom"],10,5,13,8,16,12],"circle-stroke-color":["case",["get","alerta"],"#d62828","#ffffff"],"circle-stroke-width":["case",["get","alerta"],4,3]}});
+ m.addLayer({id:"estacoes-label",type:"symbol",source:"estacoes",minzoom:11.5,layout:{visibility:vis,"text-field":["concat","Estação ",["get","nome"]],"text-size":12,"text-font":["Noto Sans Bold"],"text-offset":[0,1.4],"text-anchor":"top","text-max-width":10},paint:{"text-color":["get","cor"],"text-halo-color":"#fff","text-halo-width":2}});
+ m.on("click","estacoes",e=>showEstacao(e.features[0].properties.i));m.on("mouseenter","estacoes",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","estacoes",()=>m.getCanvas().style.cursor="")}
+const semAcento=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+function estLines(e){const set=new Set();for(const st of S.stops){if(distM([st[0],st[1]],[e.lat,e.lon])<=150)for(const c of st[2]||[])set.add(String(c))}return[...set].sort((a,b)=>a.localeCompare(b,"pt",{numeric:true}))}
+function estAlerts(e){const n=semAcento(e.nome);return activeAlerts().filter(a=>a.place&&semAcento(a.place).includes(n))}
+function refreshEstacoes(){if(M.map?.getSource("estacoes"))M.map.getSource("estacoes").setData(fc(ESTACOES.list.map((e,i)=>({type:"Feature",geometry:{type:"Point",coordinates:[e.lon,e.lat]},properties:{i,nome:e.nome,cor:estCor(e),alerta:estAlerts(e).length>0}}))))}
+function estacaoHTML(e){const lines=estLines(e),near=S.live.filter(b=>!semCom(b)&&distM([b.lat,b.lon],[e.lat,e.lon])<=250),al=[...estAlerts(e),...activeAlerts().filter(a=>a.lines?.some(c=>lines.includes(c))&&!estAlerts(e).includes(a))];
+ const tipo=e.tipo.replace("INTEGRACAO","Integração").replace("TRANSFERENCIA","Transferência").replace(/BHBUS/g,"BHBUS").replace("METROPOLITANO","metropolitano");
+ return`${al.length?`<div class="pop-alerts">${al.map(a=>alertCard(a,false)).join("")}</div>`:""}<div class="pop-pre" style="font-size:16px;color:${estCor(e)}">🚉 Estação ${esc(e.nome)}</div><div class="pop-row"><span>Tipo</span><b>${esc(tipo)}</b></div>${e.corredor?`<div class="pop-row"><span>Corredor</span><b>${esc(e.corredor)}</b></div>`:""}<div class="pop-row"><span>Sistema</span><b>${esc(e.sistema)}${e.metro?" · integra com metrô":""}</b></div><div class="pop-row"><span>Situação</span><b>${esc(e.situacao==="EM OPERACAO"?"Em operação":e.situacao)}</b></div><div class="pop-row"><span>Bairro</span><b>${esc(bairroTxt(e.lon,e.lat))}</b></div>
+ <div class="pop-row"><span>Ônibus na estação agora</span><b>${S.liveMeta?.live?near.length:"—"}</b></div>${lines.length?`<div class="pop-sub" style="margin:6px 0 4px">${lines.length} linhas param aqui ou nos pontos ao lado</div><div class="pop-lines" style="max-height:150px">${lines.map(c=>{const l=S.lines.find(x=>String(x.code)===c);return`<button class="pop-line" data-line="${esc(c)}"><b>${esc(c)}</b> <span>${esc(l?lineName(l):"")}</span></button>`}).join("")}</div>`:""}`}
+window.__F={BAIRROS,ESTACOES,get showEstacao(){return showEstacao},get bairroTxt(){return bairroTxt}};
+function showEstacao(i){const e=ESTACOES.list[i];if(!e||!M.map)return;M.popup?.remove();M.stopPop=null;M.sel=null;M.popup=new maplibregl.Popup({offset:14,maxWidth:"340px"}).setLngLat([e.lon,e.lat]).setHTML(estacaoHTML(e)).addTo(M.map)}
 /* deixa o mapa base mais colorido */
 function colorize(m){const set=(re,prop,val)=>{for(const l of m.getStyle().layers){if(re.test(l.id)){try{m.setPaintProperty(l.id,prop,val)}catch{}}}};
  set(/^background$/,"background-color","#f4efe6");
@@ -205,8 +229,8 @@ function initMap(){window.__M=M;window.__S=S;if(M.map||!window.maplibregl)return
   for(const ly of["congest","congest-halo"]){m.on("click",ly,e=>showCongest(e.features[0]));m.on("mouseenter",ly,()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave",ly,()=>m.getCanvas().style.cursor="")}
   for(const ly of["parked","parked-dots"]){m.on("click",ly,e=>showParked(e.features[0].properties.prefix,false));m.on("mouseenter",ly,()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave",ly,()=>m.getCanvas().style.cursor="")}
   m.on("click","bus-dots",e=>{selectBus(e.features[0].properties.prefix,false)});m.on("mouseenter","bus-dots",()=>m.getCanvas().style.cursor="pointer");m.on("mouseleave","bus-dots",()=>m.getCanvas().style.cursor="");
-  m.on("click","stops",e=>{const f=e.features[0];if(m.queryRenderedFeatures(e.point,{layers:["buses"]}).length)return;showStop(f.geometry.coordinates,JSON.parse(f.properties.lines||"[]"))});
-  for(const id of["congest-halo","congest","congest-label"])m.moveLayer(id);M.ready=true;addBairrosLayer();mapData();renderBusLayer();renderParked();renderCongest();startLive()})}
+  m.on("click","stops",e=>{const f=e.features[0];if(m.queryRenderedFeatures(e.point,{layers:["buses",...(m.getLayer("estacoes")?["estacoes"]:[])]}).length)return;showStop(f.geometry.coordinates,JSON.parse(f.properties.lines||"[]"))});
+  for(const id of["congest-halo","congest","congest-label"])m.moveLayer(id);M.ready=true;addBairrosLayer();addEstacoesLayer();mapData();renderBusLayer();renderParked();renderCongest();startLive()})}
 const fc=f=>({type:"FeatureCollection",features:f});
 function renderLineBuses(){const el=$("#lineBuses");if(!el)return;const line=curLine();if(!line){el.classList.add("hidden");el.innerHTML="";return}
  const bs=S.live.filter(b=>lineOfBus(b)===String(line.code)).sort((p,q)=>q.vel-p.vel||p.prefix.localeCompare(q.prefix));const mov=bs.filter(b=>b.vel>0).length;
@@ -315,7 +339,7 @@ function showStop(coord,codes){M.popup?.remove();M.stopPop={coord,codes};
  M.popup=new maplibregl.Popup({offset:12,maxWidth:"340px"}).setLngLat(coord).setHTML(stopHTML(coord,codes)).addTo(M.map);const me=M.popup;me.on("close",()=>{if(M.popup===me)M.stopPop=null})}
 function fitLine(code){const l=S.lines.find(x=>String(x.code)===String(code));let pts=[...(l?.geo?.flat()||[]),...(l?.stops||[])];if(!pts.length)pts=S.live.filter(b=>lineOfBus(b)===String(code)).map(b=>[b.lat,b.lon]);if(!pts.length||!M.map)return;let a=90,b=-90,c=180,d=-180;for(const[la,lo]of pts){a=Math.min(a,la);b=Math.max(b,la);c=Math.min(c,lo);d=Math.max(d,lo)}M.map.fitBounds([[c,a],[d,b]],{padding:40})}
 $("#mapLine").addEventListener("change",()=>{mapData();if($("#mapLine").value)fitLine($("#mapLine").value)});
-$("#mapBuses").addEventListener("change",renderBusLayer);$("#mapParked").addEventListener("change",renderParked);$("#mapCongest").checked=localStorage.getItem("mapaCongest")==="1";$("#mapCongest").addEventListener("change",()=>{localStorage.setItem("mapaCongest",$("#mapCongest").checked?"1":"0");renderCongest()});$("#mapFind").addEventListener("submit",e=>{e.preventDefault();selectBus($("#mapPrefix").value.trim())});
+$("#mapBuses").addEventListener("change",renderBusLayer);$("#mapParked").addEventListener("change",renderParked);for(const[cb,ids]of[["#mapBairros",["bairros-fill","bairros-line","bairros-label"]],["#mapEstacoes",["estacoes","estacoes-label"]]])$(cb).addEventListener("change",()=>{for(const id of ids)if(M.map?.getLayer(id))M.map.setLayoutProperty(id,"visibility",$(cb).checked?"visible":"none")});$("#mapCongest").checked=localStorage.getItem("mapaCongest")==="1";$("#mapCongest").addEventListener("change",()=>{localStorage.setItem("mapaCongest",$("#mapCongest").checked?"1":"0");renderCongest()});$("#mapFind").addEventListener("submit",e=>{e.preventDefault();selectBus($("#mapPrefix").value.trim())});
 $("#mapMe").addEventListener("click",()=>{if(M.failed){toast("O mapa não abriu neste navegador.");return}if(!M.ready){go("mapa");setTimeout(()=>$("#mapMe").click(),800);return}M.geo.trigger()});
 function nearMe(){if(!M.me)return;const[x,y]=M.me,d=(la,lo)=>Math.hypot((lo-x)*Math.cos(y*Math.PI/180),la-y)*111.32;
  const buses=S.live.map(b=>({b,km:d(b.lat,b.lon)})).sort((p,q)=>p.km-q.km).slice(0,5);
@@ -584,7 +608,7 @@ async function start(){go(location.hash.slice(1)||"inicio",true);
  if(user){try{S.uid=await user.id()}catch{}try{S.isAdmin=!!(await user.canEdit())}catch{}try{S.canWrite=await user.can("data.write")}catch{}}
  updateSide();startPresence();render();
  sub("mod/state",s=>{const d=s.exists?s.data():{};S.mod={posts:d.posts||[],comments:d.comments||[],banned:d.banned||[]}},true);
- sub("alerts",s=>{mapColl(S.alerts,s);renderAlertBar();renderAlertAdmin();if(M.stopPop&&M.popup?.isOpen?.())M.popup.setHTML(stopHTML(M.stopPop.coord,M.stopPop.codes))});
+ sub("alerts",s=>{mapColl(S.alerts,s);renderAlertBar();refreshEstacoes();renderAlertAdmin();if(M.stopPop&&M.popup?.isOpen?.())M.popup.setHTML(stopHTML(M.stopPop.coord,M.stopPop.codes))});
  sub("site/content",s=>{S.site=s.exists?s.data():{}},true);
  if(S.isAdmin)sub("audit",s=>mapColl(S.audit,s));
  if(S.uid)sub(`data/users/${S.uid}/state`,s=>{S.favs=s.exists?[...(s.data().favs||[])]:[]},true);
